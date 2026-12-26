@@ -321,6 +321,9 @@
     }
     function setRole(id, uid, role) { return db('PUT', ROOT + 'books/' + id + '/members/' + uid + '/role', role === 'edit' ? 'edit' : 'view'); }
     function removeMember(id, uid) { return db('DELETE', ROOT + 'books/' + id + '/members/' + uid); }
+    /* the owner puts a person from his People list straight into the book */
+    function who(p, role) { return { role: role === 'edit' ? 'edit' : 'view', name: String(p.name || '').slice(0, 60), email: String(p.email || '').slice(0, 120) }; }
+    function addMember(id, p, role) { var m = who(p, role); return db('PUT', ROOT + 'books/' + id + '/members/' + p.uid, m).then(function () { return m; }); }
     function deleteBook(id) { return db('DELETE', ROOT + 'invites/' + id).then(function () { return db('DELETE', ROOT + 'books/' + id); }); }   // invites first: their rule needs the book's owner
 
     /* shared projects */
@@ -361,6 +364,7 @@
     function setPRole(id, uid, role) {
       return db('PUT', ROOT + 'projects/' + id + '/members/' + uid + '/role', role === 'edit' ? 'edit' : 'view').then(function () { return bumpProject(id); });
     }
+    function addPMember(id, p, role) { var m = who(p, role); return db('PUT', ROOT + 'projects/' + id + '/members/' + p.uid, m).then(function () { return bumpProject(id); }).then(function () { return m; }); }
     function removePMember(id, uid, isOwner) {
       return db('DELETE', ROOT + 'projects/' + id + '/members/' + uid).then(function () { return isOwner ? bumpProject(id) : null; });
     }
@@ -375,7 +379,7 @@
       createBook: createBook, setBookName: setBookName, profilePut: profilePut, profileGet: profileGet,
       indexPut: indexPut, indexGet: indexGet, indexDelete: indexDelete, getBook: getBook, pushEntries: pushEntries,
       createInvite: createInvite, revokeInvites: revokeInvites, join: join,
-      setRole: setRole, removeMember: removeMember, deleteBook: deleteBook
+      setRole: setRole, removeMember: removeMember, addMember: addMember, db: db, authCall: authCall, token: token, addPMember: addPMember, deleteBook: deleteBook
     };
   }
 

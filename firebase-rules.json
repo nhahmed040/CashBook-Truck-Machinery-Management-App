@@ -156,6 +156,38 @@
           }
         }
       }
+    },
+    "people": {
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        "$o": {
+          ".write": "auth != null && $o !== $u && (auth.uid === $u || (auth.uid === $o && (!newData.exists() || (auth.token.email_verified === true && root.child('preq/'+auth.token.email.toLowerCase().replace('.', ',')+'/'+$u).exists()))))",
+          ".validate": "newData.child('at').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('email').isString() && newData.child('email').val().length <= 120 && (auth.uid === $u || newData.child('email').val() === auth.token.email)"
+        }
+      }
+    },
+    "preq": {
+      "$e": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase().replace('.', ',') === $e",
+        "$f": {
+          ".write": "auth != null && ((auth.uid === $f && auth.token.email_verified === true) || (!newData.exists() && (auth.uid === $f || (auth.token.email_verified === true && auth.token.email.toLowerCase().replace('.', ',') === $e))))",
+          ".validate": "newData.child('at').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('email').val() === auth.token.email"
+        }
+      }
+    },
+    "inbox": {
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && auth.uid === $u",
+        "$f": {
+          ".write": "auth != null && auth.uid === $f && root.child('people/'+$u+'/'+$f).exists()",
+          "$app": {
+            "$id": {
+              ".validate": "newData.child('at').isNumber() && newData.child('n').isString() && newData.child('n').val().length <= 80 && newData.child('r').isString() && newData.child('r').val().length <= 20"
+            }
+          }
+        }
+      }
     }
   }
 }

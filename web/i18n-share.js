@@ -1,0 +1,72 @@
+/* Texts for restoring, automatic sync and sharing with people */
+(function () {
+  var add = {
+   "en": {
+    "rst_copy": "restored",
+    "rst_done": "{n} restored",
+    "rst_no_safety": "There is no room to keep a copy of the present data, so this cannot be undone. Replace everything anyway?",
+    "sync_soon_note": "This project goes online by itself in a moment. It stays private until you share it.",
+    "sync_empty_note": "This project goes online by itself as soon as it has something in it.",
+    "sync_here_note": "This project stays on this device only. Put it online to have it on your other devices and to share it.",
+    "clash_title": "\"{n}\" is on this device and also online. Is it the same project?",
+    "clash_online": "Same: use the online one",
+    "clash_mine": "Same: use the one on this device",
+    "clash_both": "Different projects: keep both",
+    "clash_in_trash": "The copy of this device is in Recently deleted for 30 days",
+    "clash_mine_ask": "The online copy of \"{n}\" is replaced by the one on this device. On your other devices the old copy goes to Recently deleted. Continue?",
+    "clash_shared": "The online one is shared with other people, so it cannot be replaced. Use the online one or keep both.",
+    "gone_trash": "\"{n}\" was deleted on your other device. It is in Recently deleted for 30 days.",
+    "rst_book_info": "{n} entries",
+    "rst_proj_info": "{n} trucks, {m} trips",
+    "rst_contacts": "Contacts",
+    "rst_debts": "Debts",
+    "rst_missing": "{n} that are missing here",
+    "about_new_20": "Share with people from your own list, without codes. Restoring brings back single books as copies and no longer replaces everything. Your businesses go online by themselves."
+   },
+   "om": {
+    "rst_copy": "deebi'e",
+    "rst_done": "{n} deebi'eera",
+    "rst_no_safety": "Daataa ammaa kuusuuf bakki hin jiru; kun duubatti hin deebi'u. Itti fufnaa?",
+    "sync_soon_note": "Pirojektiin kun ofumaan toora interneetii irra gala. Hamma qooddutti kan kee qofa.",
+    "sync_empty_note": "Pirojektiin kun wanti keessa galfamnaan ofumaan toora interneetii irra gala.",
+    "sync_here_note": "Pirojektiin kun meeshaa kana qofa irra jira.",
+    "clash_title": "\"{n}\" meeshaa kana irras interneetii irras jira. Pirojektuma tokkoo?",
+    "clash_online": "Tokkuma: kan interneetii fayyadami",
+    "clash_mine": "Tokkuma: kan meeshaa kanaa fayyadami",
+    "clash_both": "Adda adda: lamaanuu qabadhu",
+    "clash_in_trash": "Garagalchi meeshaa kanaa guyyaa 30f Recently deleted keessa jira",
+    "clash_mine_ask": "Kan interneetii \"{n}\" kan meeshaa kanaatiin bakka bu'a. Itti fufnaa?",
+    "clash_shared": "Kan interneetii namoota biroo waliin qoodameera; bakka buufamuu hin danda'u.",
+    "gone_trash": "\"{n}\" meeshaa kee biraa irratti haqameera. Guyyaa 30f Recently deleted keessa jira.",
+    "rst_book_info": "galmee {n}",
+    "rst_proj_info": "konkolaataa {n}, imala {m}",
+    "rst_contacts": "Namoota quunnamtii",
+    "rst_debts": "Liqaa",
+    "rst_missing": "{n} asitti hin jirre",
+    "about_new_20": "Namoota tarree kee keessa jiran waliin koodii malee qoodi. Kuusaa irraa kitaaba tokko tokkoon akka garagalchaatti deebisi."
+   },
+   "am": {
+    "rst_copy": "የተመለሰ",
+    "rst_done": "{n} ተመልሷል",
+    "rst_no_safety": "የአሁኑን መረጃ ለማስቀመጥ ቦታ የለም፤ ይህ ሊመለስ አይችልም። ይቀጥሉ?",
+    "sync_soon_note": "ይህ ፕሮጀክት በራሱ ወደ ኦንላይን ይሄዳል። እስኪያጋሩት የግልዎ ነው።",
+    "sync_empty_note": "ይህ ፕሮጀክት የሆነ ነገር ሲገባበት በራሱ ወደ ኦንላይን ይሄዳል።",
+    "sync_here_note": "ይህ ፕሮጀክት በዚህ መሣሪያ ብቻ ነው።",
+    "clash_title": "\"{n}\" በዚህ መሣሪያም በኦንላይንም አለ። አንድ ፕሮጀክት ነው?",
+    "clash_online": "አንድ ነው፦ የኦንላይኑን ተጠቀም",
+    "clash_mine": "አንድ ነው፦ የዚህን መሣሪያ ተጠቀም",
+    "clash_both": "የተለያዩ ናቸው፦ ሁለቱንም አቆይ",
+    "clash_in_trash": "የዚህ መሣሪያ ቅጂ ለ30 ቀን በRecently deleted ውስጥ ነው",
+    "clash_mine_ask": "የኦንላይኑ \"{n}\" በዚህ መሣሪያ ቅጂ ይተካል። ይቀጥሉ?",
+    "clash_shared": "የኦንላይኑ ለሌሎች ተጋርቷል፤ ሊተካ አይችልም።",
+    "gone_trash": "\"{n}\" በሌላው መሣሪያዎ ተሰርዟል። ለ30 ቀን በRecently deleted ውስጥ ነው።",
+    "rst_book_info": "{n} መዝገቦች",
+    "rst_proj_info": "{n} መኪኖች፣ {m} ጉዞዎች",
+    "rst_contacts": "እውቂያዎች",
+    "rst_debts": "ዕዳዎች",
+    "rst_missing": "{n} እዚህ የሌሉ",
+    "about_new_20": "ያለ ኮድ ከዝርዝርዎ ሰዎች ጋር ያጋሩ። ከምትኬ ነጠላ ደብተሮች እንደ ቅጂ ይመለሳሉ።"
+   }
+  };
+  Object.keys(add).forEach(function (l) { var d = window.CB_I18N[l] || (window.CB_I18N[l] = {}); Object.keys(add[l]).forEach(function (k) { d[k] = add[l][k]; }); });
+})();

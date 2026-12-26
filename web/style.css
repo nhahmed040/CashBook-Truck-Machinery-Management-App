@@ -572,3 +572,10 @@ body:not(.view-entries) #bookSelect, body:not(.view-entries) #bookBtn, body:not(
 .filterrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
 .filterrow select { min-width: 0; width: 100%; padding: 8px 6px; font-size: 14px; text-overflow: ellipsis; }
 .gsdone { padding: 8px 4px; opacity: .75; }
+
+.rstov .rstrow { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+.rstov .rstrow .stext { display: flex; flex-direction: column; min-width: 0; }
+.rstov .rstadv { margin-top: 18px; background: none; border: 0; box-shadow: none; opacity: .75; }
+.rstov .rstkey { width: 100%; }
+label.field.check { flex-direction: row; align-items: flex-start; gap: 8px; }
+label.field.check input[type=checkbox] { width: auto; flex: none; margin: 2px 0 0; }

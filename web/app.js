@@ -3338,7 +3338,7 @@
   $('closeBook').addEventListener('click', function () { closeModal('bookModal'); });
 
   /* About */
-  var APP_VERSION = '1.12.1', APP_BUILD = 15;
+  var APP_VERSION = '1.13.0', APP_BUILD = 16;
   $('aboutBtn').addEventListener('click', function () { $('aboutVersion').textContent = APP_VERSION + ' (build ' + APP_BUILD + ')'; openModal('aboutModal'); });
   $('aboutBackup').addEventListener('click', function () { closeModal('aboutModal'); var b = $('backupBtn'); b.scrollIntoView({ block: 'center' }); b.click(); });
   $('closeAbout').addEventListener('click', function () { closeModal('aboutModal'); });
@@ -3558,7 +3558,8 @@
     var ban = $('backupBanner');
     if (ban) {
       var age = info.last ? (Date.now() - info.last) / 86400000 : 99;
-      var show = hasData() && age >= 7 && !(info.snooze && Date.now() < info.snooze);
+      var cl = 0; try { if (window.__cloudReady && window.__cloudReady()) cl = window.__lastCloudBackup() || 0; } catch (e) { /* signed out */ }
+      var show = hasData() && age >= 7 && Date.now() - cl > 7 * 86400000 && !(info.snooze && Date.now() < info.snooze);
       ban.hidden = !show;
       if (show) {
         ban.textContent = '';
@@ -3645,6 +3646,50 @@
     toast(t('restored'));
   });
 
+  /* a backup (file or online): choose what comes back, as copies; replacing everything is under Advanced */
+  function openRestore(parsed, when) {
+    var next, items = [];
+    try { next = L.sanitizeState(JSON.parse(JSON.stringify(parsed)), { keepPin: false }); } catch (e) { toast(t('restore_fail')); return; }
+    var ph = parsed.photos && typeof parsed.photos === 'object' ? parsed : null, dd = when ? new Date(when) : null;
+    function photos() { if (ph) putPhotos(ph).then(function () { renderAll(); }); }
+    function freeName(list, name, max) {
+      var base = name.slice(0, max - 16), nm = name, i = 2;
+      function used(n) { return list.some(function (q) { return q.name === n; }); }
+      if (used(nm)) { nm = base + ' (' + t('rst_copy') + ')'; while (used(nm)) nm = base + ' (' + t('rst_copy') + ' ' + i++ + ')'; }
+      return nm;
+    }
+    next.projects.forEach(function (p) {
+      items.push({ name: '🚚 ' + p.name, info: t('rst_proj_info', { n: p.trucks.length, m: p.trips.length }), pick: function () {
+        var c = JSON.parse(JSON.stringify(p)); delete c.sync; delete c.nosync; c.id = 'p' + L.newId(); c.name = freeName(state.projects, c.name, 60); state.projects.push(c);
+      } });
+    });
+    next.books.forEach(function (b) {
+      if (!b.entries.length && !b.opening) return;
+      items.push({ name: '📒 ' + b.name, info: t('rst_book_info', { n: b.entries.length }), pick: function () {
+        var c = JSON.parse(JSON.stringify(b)); delete c.sync; delete c.nolink; c.id = 'b' + L.newId(); c.name = freeName(state.books, c.name, 40);
+        c.entries.forEach(function (e) { e.id = L.newId(); if (e.tr) e.tr = 0; if (e.contactId && !state.contacts.some(function (q) { return q.id === e.contactId; })) { var ct = next.contacts.filter(function (q) { return q.id === e.contactId; })[0]; if (ct) state.contacts.push(ct); else e.contactId = 0; } });
+        if (!state.businesses.some(function (q) { return q.id === c.businessId; })) c.businessId = ''; if (!state.projects.some(function (q) { return q.id === c.projectId; })) c.projectId = '';
+        state.books.push(c);
+      } });
+    });
+    var nc = next.contacts.filter(function (c) { return !state.contacts.some(function (q) { return q.id === c.id || q.name === c.name; }); });
+    if (nc.length) items.push({ name: '👤 ' + t('rst_contacts'), info: t('rst_missing', { n: nc.length }), pick: function () { nc.forEach(function (c) { if (!state.contacts.some(function (q) { return q.id === c.id; })) state.contacts.push(c); }); } });
+    var empty = !hasData();
+    window.CBRestore.open({
+      lang: state.settings.lang, el: el, btn: btn, date: dd && !isNaN(dd) ? dd.toLocaleString() : '', empty: empty, items: items,
+      pinOk: state.settings.pinHash ? function (pin) { return L.hashPin(pin, state.settings.pinSalt) === state.settings.pinHash; } : null,
+      done: function (n) { save(); renderAll(); photos(); toast(t('rst_done', { n: n })); },
+      all: function () {
+        if (!empty) try { localStorage.setItem(PREREST_KEY, JSON.stringify(state)); } catch (e2) { if (!window.confirm(t('rst_no_safety'))) return; }
+        next.settings.pinHash = state.settings.pinHash; next.settings.pinSalt = state.settings.pinSalt;
+        /* what is online stays online and comes back by itself; the restored ones do not go up as second copies */
+        if (!empty) { next.books.forEach(function (nb) { delete nb.sync; nb.nolink = true; }); next.projects.forEach(function (p) { delete p.sync; p.nosync = true; }); }
+        state = next; ui.projectId = ''; ui.month = cal().monthKey(L.todayStr());
+        save(); renderAll(); photos(); toast(t('restored'));
+      }
+    });
+  }
+
   $('restoreBtn').addEventListener('click', function () { $('restoreFile').click(); });
 
   $('restoreFile').addEventListener('change', function () {
@@ -3661,18 +3706,7 @@
           var parsed = JSON.parse(text);
           if (parsed && parsed.truckbookPhotos) { restorePhotos(parsed); return; }
           if (!parsed || !Array.isArray(parsed.books)) throw new Error('not a backup');
-          if (!window.confirm(t('restore_confirm'))) return;
-          try { localStorage.setItem(PREREST_KEY, JSON.stringify(state)); } catch (e2) { /* too big: restore still works */ }
-          var next = L.sanitizeState(parsed, { keepPin: false });
-          next.settings.pinHash = state.settings.pinHash;
-          next.settings.pinSalt = state.settings.pinSalt;
-          state = next;
-          ui.projectId = '';
-          ui.month = cal().monthKey(L.todayStr());
-          save();
-          renderAll();
-          toast(t('restored'));
-          if (parsed.photos && typeof parsed.photos === 'object') putPhotos(parsed).then(function () { renderAll(); });
+          openRestore(parsed, parsed.savedAt || '');
         } else {
           var res = L.entriesFromCsv(text);
           if (!res.entries.length) throw new Error('no rows');
@@ -3720,7 +3754,8 @@
     }
     function fail(e) { toast(errText(e)); status = errText(e); renderCloud(); }
     function ready() { return cloud.signedIn(); }
-    function linkedBooks() { return state.books.filter(function (b) { return !!b.sync; }); }
+    /* books linked under another account on this device are left alone until that account signs in again */
+    function linkedBooks() { var me = cloud.cfg().uid; return state.books.filter(function (b) { return !!b.sync && (!b.sync.uid || b.sync.uid === me); }); }
     function stamp(ms) { return ms ? new Date(ms).toLocaleString() : t('never'); }
     function roleName(r) { return t(r === 'owner' ? 'role_owner' : r === 'edit' ? 'role_edit' : 'view' === r ? 'role_view' : 'role_view'); }
     function roleOf(data) {
@@ -3745,7 +3780,7 @@
       var id = CS.newBookId();
       return cloud.createBook(id, b.name).then(function () {
         delete b.nolink;
-        b.sync = { id: id, role: 'owner', S: {}, U: {}, last: 0, ix: false };
+        b.sync = { id: id, uid: cloud.cfg().uid, role: 'owner', S: {}, U: {}, last: 0, ix: false };
         saveRaw();
       });
     }
@@ -3812,7 +3847,7 @@
         return chain.then(function () {
           if (rev !== startRev) { again = true; return { changed: false }; }   // edited meanwhile: merge again next round
           var changed = r.changed || sy.role !== role;
-          b.entries = r.entries; sy.S = r.S; sy.U = r.U; sy.role = role; sy.last = Date.now(); sy.ix = true;
+          b.entries = r.entries; sy.S = r.S; sy.U = r.U; sy.role = role; sy.uid = cloud.cfg().uid; sy.last = Date.now(); sy.ix = true;
           if (adopt) { b.name = adopt; changed = true; }
           sy.nm = b.name;
           return { changed: changed };
@@ -3822,7 +3857,54 @@
     /* ----- shared projects ----- */
     var pinfo = {};           // online project id -> { meta, members }
     var pRoleOpen = 'view', pInvite = '';
-    function linkedProjects() { return state.projects.filter(function (p) { return !!p.sync; }); }
+    /* projects linked under another account on this device are left alone until that account signs in again */
+    function linkedProjects() { var me = cloud.cfg().uid; return state.projects.filter(function (p) { return !!p.sync && (!p.sync.uid || p.sync.uid === me); }); }
+    /* every project goes online by itself, once it has something in it.  Those that were left, or restored with everything, stay here. */
+    function hasContent(p) { return !!(p.trucks.length || p.trips.length || p.invoices.length || p.bills.length || p.workers.length || p.cash.length); }
+    function ensureProjects() {
+      var ch = Promise.resolve(false);
+      state.projects.slice().forEach(function (p) {
+        if (p.sync || p.nosync || !hasContent(p) || clash[p.id]) return;
+        ch = ch.then(function (any) {
+          if (state.projects.indexOf(p) < 0 || p.sync) return any;       // deleted meanwhile
+          return linkProject(p).then(function () { return true; });
+        });
+      });
+      return ch;
+    }
+    /* the same project was on two devices before it was online: ask once instead of making two of it */
+    var clash = {}, asking = false;     // local project id -> { id: online id, name }
+    function sameName(a, b) { function n(x) { return String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); } return !!n(a) && n(a) === n(b); }
+    function findClashes(idx, have) {
+      clash = {};
+      var used = {};
+      state.projects.forEach(function (p) {
+        if (p.sync || p.nosync || !hasContent(p)) return;
+        var id = Object.keys(idx).filter(function (k) { return !have[k] && !used[k] && !(clashOk[k] || {})[p.id] && sameName((idx[k] || {}).name, p.name); })[0];
+        if (id) { used[id] = 1; clash[p.id] = { id: id, name: p.name, role: idx[id].role }; }
+      });
+      return used;
+    }
+    var clashOk = {}, clashLater = false;
+    function askClash() {
+      var pid = Object.keys(clash)[0];
+      if (!pid || asking || clashLater) return;
+      var p = state.projects.filter(function (x) { return x.id === pid; })[0], c = clash[pid]; if (!p) return;
+      asking = true;
+      function next() { asking = false; syncAll(false); }
+      function keepBoth() { (clashOk[c.id] = clashOk[c.id] || {})[pid] = 1; delete clash[pid]; next(); }
+      function toTrash() { trashPut('project', p.name, p, {}, p.photos.slice(), true); state.projects = state.projects.filter(function (x) { return x !== p; }); if (ui.projectId === p.id) ui.projectId = ''; delete clash[pid]; save(); renderAll(); }
+      var opts = [{ label: t('clash_online'), run: function () { toTrash(); toast(t('clash_in_trash')); next(); } }];
+      if (c.role === 'owner') opts.push({ label: t('clash_mine'), run: function () {
+        if (!window.confirm(t('clash_mine_ask', { n: p.name }))) { asking = false; clashLater = true; return; }
+        cloud.getProject(c.id).then(function (d) {
+          if (d && Object.keys(d.members || {}).length) { toast(t('clash_shared')); asking = false; clashLater = true; return; }
+          return linkProject(p).then(function () { return cloud.deleteProject(c.id); }).then(function () { return cloud.pIndexDelete(c.id); }).then(function () { delete clash[pid]; next(); });
+        }).catch(function (e) { asking = false; clashLater = true; fail(e); });
+      } });
+      opts.push({ label: t('clash_both'), run: keepBoth }, { label: t('lib_later'), run: function () { asking = false; clashLater = true; } });
+      actionSheet(t('clash_title', { n: p.name }), opts, function () { asking = false; clashLater = true; });
+    }
     function projectRoleOf(data) {
       var me = cloud.cfg().uid;
       if (!data || !data.meta) return null;
@@ -3831,7 +3913,8 @@
     function linkProject(p) {
       var id = CS.newProjectId();
       return cloud.createProject(id, p.name).then(function () {
-        p.sync = { id: id, role: 'owner', S: {}, U: {}, last: 0, ix: false, fresh: false, st: 0 };
+        delete p.nosync;
+        p.sync = { id: id, uid: cloud.cfg().uid, role: 'owner', S: {}, U: {}, last: 0, ix: false, fresh: false, st: 0 };
         saveRaw();
       });
     }
@@ -3840,15 +3923,15 @@
         idx = idx || {};
         var have = {}, added = false;
         state.projects.forEach(function (p) { if (p.sync) have[p.sync.id] = 1; });
-        var chain = Promise.resolve();
-        Object.keys(idx).filter(function (id) { return !have[id]; }).forEach(function (id) {
+        var chain = Promise.resolve(), wait = findClashes(idx, have);
+        Object.keys(idx).filter(function (id) { return !have[id] && !wait[id]; }).forEach(function (id) {
           chain = chain.then(function () {
             return cloud.getProject(id).catch(function (e) { if (e && e.code === 'permission') return null; throw e; }).then(function (data) {
               var role = projectRoleOf(data);
               if (!role) return cloud.pIndexDelete(id);
               pinfo[id] = { meta: data.meta, members: data.members || {} };
               var np = L.sanitizeProject({ id: 'p' + L.newId(), name: String(data.meta.name || 'Fleet').slice(0, 60) }, 1);
-              np.sync = { id: id, role: role, S: {}, U: {}, last: 0, ix: true, fresh: true, st: 0 };
+              np.sync = { id: id, uid: cloud.cfg().uid, role: role, S: {}, U: {}, last: 0, ix: true, fresh: true, st: 0 };
               state.projects.push(np); added = true;
             });
           });
@@ -3885,7 +3968,7 @@
             Object.keys(after).forEach(function (k) { S[k] = CS.rsig(after[k]); });
             Object.keys(r.U).forEach(function (k) { if (!(k in after)) S[k] = '-'; });
             var sy2 = p.sync;
-            sy2.S = S; sy2.U = r.U; sy2.role = role; sy2.last = Date.now(); sy2.ix = true; sy2.fresh = false;
+            sy2.S = S; sy2.U = r.U; sy2.role = role; sy2.uid = cloud.cfg().uid; sy2.last = Date.now(); sy2.ix = true; sy2.fresh = false;
             sy2.st = pushed ? 0 : (Number(data.stamp) || 0);
             if (r.conflicts) toast(t('proj_conflicts', { n: r.conflicts }));
             return { changed: r.changed || role !== sy.role };
@@ -3898,7 +3981,7 @@
       if (busy) { again = true; return Promise.resolve(); }
       busy = true; again = false; dot('busy');
       var changed = false, projFail = '';
-      return pullIndex().then(function (added) {
+      return pullInbox().then(pullIndex).then(function (added) {
         if (added) changed = true;
         return ensureLinked();
       }).then(function (linked) {
@@ -3907,33 +3990,45 @@
         linkedBooks().forEach(function (b) {
           chain = chain.then(function () { return syncBook(b); }).then(function (r) {
             if (r.gone) {
-              toast(t('sync_gone', { n: b.name }));
-              var gid = b.sync.id; delete b.sync; b.nolink = true; changed = true;
+              var gid = b.sync.id; changed = true;
+              if (b.sync.role === 'owner' && b.sync.uid === cloud.cfg().uid && state.books.length > 1) {      // deleted on another device of mine: to Recently deleted here too
+                delete b.sync; trashPut('book', b.name, b, {}, entryPhotoIds(b.entries), true);
+                state.books = state.books.filter(function (x) { return x !== b; });
+                if (state.current === b.id) state.current = state.books[0].id;
+                toast(t('gone_trash', { n: b.name }));
+              } else { toast(t('sync_gone', { n: b.name })); delete b.sync; b.nolink = true; }
               cloud.indexDelete(gid).catch(function () { /* ignore */ });
             } else if (r.changed) changed = true;
           });
         });
         return chain;
       }).then(function () {
-        return pullProjectIndex().then(function (added) { if (added) changed = true; });
+        return pullProjectIndex().then(function (added) { if (added) changed = true; return ensureProjects(); }).then(function (l) { if (l) changed = true; }, function (e) { if (e && e.code === 'network') throw e; projFail = errText(e); });
       }).then(function () {
         var chain = Promise.resolve();
         linkedProjects().forEach(function (p) {
           chain = chain.then(function () { return syncProject(p); }).then(function (r) {
             if (r.gone) {
-              toast(t('sync_gone', { n: p.name }));
-              var gid = p.sync.id; delete p.sync; changed = true;
+              var gid = p.sync.id; changed = true;
+              if (p.sync.role === 'owner' && p.sync.uid === cloud.cfg().uid) {      // deleted on another device of mine
+                delete p.sync; trashPut('project', p.name, p, {}, p.photos.slice(), true);
+                state.projects = state.projects.filter(function (x) { return x !== p; });
+                state.books.forEach(function (b) { if (b.projectId === p.id) b.projectId = ''; });
+                if (ui.projectId === p.id) ui.projectId = '';
+                toast(t('gone_trash', { n: p.name }));
+              } else { toast(t('sync_gone', { n: p.name })); delete p.sync; p.nosync = true; }
               cloud.pIndexDelete(gid).catch(function () { /* ignore */ });
             } else if (r.changed) changed = true;
           }, function (e) { if (e && e.code === 'network') throw e; projFail = errText(e); });
         });
         return chain;
-      }).then(function () {
+      }).then(peopleTick).then(function () {
         busy = false; status = projFail || t('synced'); dot(projFail ? 'err' : 'ok');
         saveRaw();
         if (changed) renderAll(); else renderCloud();
         if (manual) toast(t('synced'));
         if (again) { again = false; schedule(300); }
+        askClash();
       }, function (e) { busy = false; if (manual) fail(e); else { status = errText(e); renderCloud(); } dot('err'); });
     }
     function schedule(ms) {
@@ -3941,6 +4036,30 @@
       clearTimeout(timer);
       timer = setTimeout(function () { syncAll(false); }, ms == null ? 2500 : ms);
     }
+    /* ----- people: a shared list for the three apps ----- */
+    var people = window.CBPeople.create({ app: 'truck', cloud: cloud }), reqSeen = {};
+    function ptr(k, v) { return window.CBPeople.tr(state.settings.lang, k, v); }
+    function peopleHost(redraw) { return { people: people, lang: function () { return state.settings.lang; }, el: el, btn: btn, toast: toast, fail: fail, redraw: redraw }; }
+    function pullInbox() {
+      return people.pull(function (it) { return it.id.indexOf('sp') === 0 ? cloud.pIndexPut(it.id, it.name, it.role) : cloud.indexPut(it.id, it.name, it.role); }).then(function (got) {
+        got.forEach(function (it) { toast(ptr('got', { b: it.by || ptr('someone'), n: it.name })); });
+      }, function (e) { if (e && e.code === 'network') throw e; });
+    }
+    function peopleTick() {
+      if (Date.now() - people.state().at < 300000) return null;
+      return people.load().then(function () {
+        Object.keys(people.state().reqs).forEach(function (u) { if (!reqSeen[u]) { reqSeen[u] = 1; var r = people.state().reqs[u]; toast(ptr('req_toast', { n: r.name || r.email })); } });
+        return people.adopt(window.__appUsers ? window.__appUsers() : knownUsers());
+      }).catch(function () { /* tried again later */ });
+    }
+    /* everyone I already share with */
+    function knownUsers() {
+      var out = [];
+      [info, pinfo].forEach(function (src) { Object.keys(src).forEach(function (id) { var d = src[id] || {}; if (d.meta && d.meta.owner) out.push({ uid: d.meta.owner, name: d.meta.ownerName, email: d.meta.ownerEmail }); Object.keys(d.members || {}).forEach(function (u) { out.push({ uid: u, name: d.members[u].name, email: d.members[u].email }); }); }); });
+      return out;
+    }
+    window.__cloudReady = ready;
+    window.__lastCloudBackup = function () { return cloud.cfg().lastBackup; };
     window.__scheduleSync = function () { schedule(); };
     window.__syncNow = function () { return syncAll(true); };
 
@@ -3973,18 +4092,12 @@
     function restoreNow() {
       cloud.backupGet().then(function (b) {
         if (!b || typeof b.data !== 'string') { toast(t('cloud_no_backup')); return; }
-        if (!window.confirm(t('cloud_restore_confirm'))) return;
-        var parsed = JSON.parse(b.data);
-        var next = L.sanitizeState(parsed, { keepPin: false });
-        next.settings.pinHash = state.settings.pinHash;
-        next.settings.pinSalt = state.settings.pinSalt;
-        next.books.forEach(function (nb) { nb.nolink = true; });      // restored copies stay on this phone until you sync them again
-        state = next; ui.projectId = ''; ui.month = cal().monthKey(L.todayStr());
-        save(); renderAll(); toast(t('restored'));
+        openRestore(JSON.parse(b.data), b.u || 0);
       }).catch(fail);
     }
 
     /* ----- sharing ----- */
+    var codeOpen = false;
     function makeInvite() {
       var b = book();
       cloud.createInvite(b.sync.id, inviteRole).then(function (code) { invite = b.sync.id + '.' + code; renderCloud(); }).catch(fail);
@@ -4009,7 +4122,7 @@
       cloud.joinProject(p.bookId, p.code, p.role).then(function () { return cloud.getProject(p.bookId); }).then(function (data) {
         if (!data || !data.meta) throw { code: 'permission' };
         var np = L.sanitizeProject({ id: 'p' + L.newId(), name: String(data.meta.name || 'Fleet').slice(0, 60) }, 1);
-        np.sync = { id: p.bookId, role: p.role, S: {}, U: {}, last: 0, ix: false, fresh: true, st: 0 };
+        np.sync = { id: p.bookId, uid: cloud.cfg().uid, role: p.role, S: {}, U: {}, last: 0, ix: false, fresh: true, st: 0 };
         state.projects.push(np);
         save(); toast(t('joined', { n: np.name }));
         return syncAll(false);
@@ -4027,11 +4140,11 @@
       if (!window.confirm(t('confirm_leave_proj'))) return;
       var id = p.sync.id, me = cloud.cfg().uid;
       cloud.removePMember(id, me, false).then(function () { return cloud.pIndexDelete(id); }).then(function () {
-        delete p.sync; save(); renderAll();
+        delete p.sync; p.nosync = true; save(); renderAll();
       }, fail);
     }
     window.__projIcon = function (p) {
-      if (!p.sync) return '';
+      if (!p.sync) return p.nosync ? '📱 ' : '';
       if (p.sync.role === 'view') return '👁 ';
       if (p.sync.role === 'edit') return '👥 ';
       var i = pinfo[p.sync.id];
@@ -4043,7 +4156,8 @@
       P.setAttribute('data-ro', '1');
       if (!ready()) { P.appendChild(el('p', 'muted small', t('proj_share_signin'))); return P; }
       if (!p.sync) {
-        P.appendChild(el('p', 'muted small', t('proj_share_intro')));
+        if (!p.nosync) { P.appendChild(el('p', 'muted small', t(hasContent(p) ? 'sync_soon_note' : 'sync_empty_note'))); return P; }
+        P.appendChild(el('p', 'muted small', t('sync_here_note')));
         P.appendChild(btn(t('proj_share_btn'), 'block', function () {
           linkProject(p).then(function () { return syncAll(true); }).then(function () { renderAll(); }, fail);
         }));
@@ -4067,6 +4181,14 @@
         rs.value = pRoleOpen; rs.addEventListener('change', function () { pRoleOpen = this.value; });
         ir.appendChild(rs); P.appendChild(ir);
         function rerender() { renderProjects(); }
+        if (!people.state().loaded) people.load().then(rerender, function () { /* later */ });
+        var ph = peopleHost(rerender);
+        ph.members = (inf && inf.members) || {}; ph.id = sy.id; ph.name = p.name; ph.role = function () { return pRoleOpen; };
+        ph.add = function (who) { return cloud.addPMember(sy.id, who, pRoleOpen).then(function (m) { if (inf) (inf.members = inf.members || {})[who.uid] = m; }); };
+        var goBtn = window.CBPeople.shareBox(P, ph);
+        if (goBtn) P.appendChild(goBtn);
+        P.appendChild(btn((codeOpen ? '▾ ' : '▸ ') + ptr('code'), 'block', function () { codeOpen = !codeOpen; rerender(); }));
+        if (codeOpen) {
         P.appendChild(btn(t('make_invite'), 'block', function () {
           cloud.createPInvite(sy.id, pRoleOpen).then(function (code) { pInvite = sy.id + '.' + code; rerender(); }).catch(fail);
         }));
@@ -4083,6 +4205,7 @@
           if (!window.confirm(t('cf_revoke', { name: p.name }))) return;
           cloud.revokePInvites(sy.id).then(function () { pInvite = ''; toast(t('invites_revoked')); rerender(); }, fail);
         }));
+        }
         if (inf) {
           var uids = Object.keys(inf.members || {});
           if (uids.length) P.appendChild(el('h3', null, t('members')));
@@ -4236,6 +4359,13 @@
             rs.appendChild(option('view', t('role_view'))); rs.appendChild(option('edit', t('role_edit')));
             rs.value = inviteRole; rs.addEventListener('change', function () { inviteRole = this.value; });
             ir.appendChild(rs); P.appendChild(ir);
+            var ph = peopleHost(renderCloud);
+            ph.members = (inf && inf.members) || {}; ph.id = sy.id; ph.name = b.name; ph.role = function () { return inviteRole; };
+            ph.add = function (who) { return cloud.addMember(sy.id, who, inviteRole).then(function (m) { if (inf) inf.members[who.uid] = m; }); };
+            var goBtn = window.CBPeople.shareBox(P, ph);
+            if (goBtn) P.appendChild(goBtn);
+            P.appendChild(btn((codeOpen ? '▾ ' : '▸ ') + ptr('code'), 'block', function () { codeOpen = !codeOpen; renderCloud(); }));
+            if (codeOpen) {
             P.appendChild(btn(t('make_invite'), 'block', makeInvite));
             if (invite) {
               P.appendChild(el('p', 'muted small', t('invite_text')));
@@ -4250,6 +4380,7 @@
               if (!window.confirm(t('cf_revoke', { name: b.name }))) return;
               cloud.revokeInvites(sy.id).then(function () { invite = ''; toast(t('invites_revoked')); renderCloud(); }, fail);
             }));
+            }
             if (inf) {
               var uids = Object.keys(inf.members);
               if (uids.length) P.appendChild(el('h2', null, t('members')));
@@ -4274,11 +4405,13 @@
           }
         }
 
+        window.CBPeople.panel(P, peopleHost(renderCloud));
+
         P.appendChild(el('h2', null, t('join_title')));
         P.appendChild(field(t('join_ph'), 'text', '', 'cJoin'));
         P.appendChild(btn(t('join'), 'block primary', function () { joinBook(val('cJoin')); }));
         if (status) P.appendChild(el('p', 'muted small', status));
-        P.appendChild(btn(t('sign_out'), 'block', function () { if (!window.confirm(t('cf_signout'))) return; cloud.signOut(); invite = ''; status = ''; renderAll(); }));
+        P.appendChild(btn(t('sign_out'), 'block', function () { if (!window.confirm(t('cf_signout'))) return; cloud.signOut(); people.reset(); reqSeen = {}; info = {}; pinfo = {}; clash = {}; clashLater = false; invite = ''; status = ''; renderAll(); }));
       }
 
     }
@@ -4380,16 +4513,17 @@
   }
   $('calcBtn').addEventListener('click', function () { openCalculator($('amount').value, function (v) { $('amount').value = v; }); });
 
-  function actionSheet(title, items) {
+  function actionSheet(title, items, onCancel) {
     var ov = el('div', 'overlay open sheetov'), m = el('div', 'modal');
     function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
     m.appendChild(el('h2', null, title));
     items.forEach(function (it) {
       m.appendChild(btn(it.label, 'block' + (it.danger ? ' danger' : ''), function () { close(); it.run(); }));
     });
-    m.appendChild(btn(t('cancel'), 'block', close));
+    function cancel() { close(); if (onCancel) onCancel(); }
+    m.appendChild(btn(t('cancel'), 'block', cancel));
     ov.appendChild(m);
-    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) cancel(); });
     document.body.appendChild(ov);
   }
 

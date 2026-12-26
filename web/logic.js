@@ -401,6 +401,7 @@
     };
     var psy = sanitizeProjSync(p.sync);
     if (psy) out.sync = psy;
+    if (p.nosync === true) out.nosync = true;   // stays on this phone
     return out;
   }
 
@@ -415,7 +416,7 @@
       return out;
     }
     return {
-      id: x.id, role: x.role === 'owner' || x.role === 'edit' ? x.role : 'view',
+      id: x.id, uid: str(x.uid, 60), role: x.role === 'owner' || x.role === 'edit' ? x.role : 'view',
       S: map(x.S, false), U: map(x.U, true),
       last: typeof x.last === 'number' && isFinite(x.last) ? x.last : 0,
       ix: x.ix === true, fresh: x.fresh === true,
@@ -427,7 +428,7 @@
   function projectRecords(p) {
     var recs = {}, info = {};
     Object.keys(p).forEach(function (k) {
-      if (k === 'id' || k === 'sync' || k === 'photos' || Array.isArray(p[k])) return;
+      if (k === 'id' || k === 'sync' || k === 'photos' || k === 'nosync' || Array.isArray(p[k])) return;
       info[k] = p[k];
     });
     recs.info = JSON.parse(JSON.stringify(info));
@@ -457,7 +458,7 @@
       lists[list].push(rec);
     });
     Object.keys(lists).forEach(function (l) { lists[l].sort(function (x, y) { return x.id - y.id; }); });
-    var raw = Object.assign({}, merged.info || {}, lists, { id: p.id, photos: p.photos, sync: p.sync });
+    var raw = Object.assign({}, merged.info || {}, lists, { id: p.id, photos: p.photos, sync: p.sync, nosync: p.nosync });
     var clean = sanitizeProject(raw, 1);
     Object.keys(p).forEach(function (k) { delete p[k]; });
     Object.assign(p, clean);
@@ -541,7 +542,7 @@
       return out;
     }
     return {
-      id: x.id,
+      id: x.id, uid: str(x.uid, 60),
       role: x.role === 'owner' || x.role === 'edit' ? x.role : 'view',
       S: map(x.S, false), U: map(x.U, true),
       last: typeof x.last === 'number' && isFinite(x.last) ? x.last : 0,
