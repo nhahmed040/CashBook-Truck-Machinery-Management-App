@@ -21,7 +21,15 @@
     "pinvites": {
       "$p": {
         ".read": "auth != null && root.child('projects/'+$p+'/meta/owner').val() === auth.uid",
-        ".write": "auth != null && root.child('projects/'+$p+'/meta/owner').val() === auth.uid"
+        ".write": "auth != null && root.child('projects/'+$p+'/meta/owner').val() === auth.uid",
+        "$c": {
+          ".read": "auth != null",
+          "used": {
+            "$u": {
+              ".write": "auth != null && $u === auth.uid && root.child('projects/'+$p+'/members/'+auth.uid+'/code').val() === $c"
+            }
+          }
+        }
       }
     },
     "projects": {
@@ -34,17 +42,26 @@
         },
         "members": {
           "$u": {
-            ".write": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || ($u === auth.uid && !newData.exists()) || ($u === auth.uid && !data.exists() && root.child('pinvites/'+$p+'/'+newData.child('code').val()).val() === newData.child('role').val()))",
-            ".validate": "newData.hasChildren(['role']) && (newData.child('role').val() === 'edit' || newData.child('role').val() === 'view')"
+            ".write": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || ($u === auth.uid && !newData.exists()) || ($u === auth.uid && !data.exists() && ((root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('role').val() === newData.child('role').val() && (!root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('exp').exists() || root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('exp').val() > now) && (!root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('one').exists() || !root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('used').exists()) && root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('w').val() === newData.child('w').val() && root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('cost').val() === newData.child('cost').val() && root.child('pinvites/'+$p+'/'+newData.child('code').val()).child('ap').val() === newData.child('ap').val()) || (root.child('pinvites/'+$p+'/'+newData.child('code').val()).val() === newData.child('role').val() && !newData.child('w').exists() && !newData.child('cost').exists() && !newData.child('ap').exists()))))",
+            ".validate": "newData.hasChildren(['role']) && (newData.child('role').val() === 'edit' || newData.child('role').val() === 'view' || newData.child('role').val() === 'engineer' || newData.child('role').val() === 'supervisor' || newData.child('role').val() === 'site' || newData.child('role').val() === 'accountant') && (!newData.child('w').exists() || (newData.child('w').isString() && newData.child('w').val().matches(/^[a-z]{0,12}$/)))"
           }
         },
         "stamp": {
-          ".write": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit')"
+          ".write": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || ((root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'engineer' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'supervisor' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'site' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'accountant') || (root.child('projects/'+$p+'/members/'+auth.uid+'/w').exists() && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().length > 0)))"
         },
         "rec": {
           "$k": {
-            ".write": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit')"
+            ".write": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || ((!$k.matches(/^g[0-9]+$/) || !root.child('projects/'+$p+'/meta/approve').exists() || (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || root.child('projects/'+$p+'/members/'+auth.uid+'/ap').val() === true || (!root.child('projects/'+$p+'/members/'+auth.uid+'/ap').exists() && (root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'engineer' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'supervisor')))) && ((!root.child('projects/'+$p+'/members/'+auth.uid+'/w').exists() && ((root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit' && ($k === 'info' || $k.matches(/^(ord|b[0-9]+)$/) || $k.matches(/^[gqtr][0-9]+$/) || $k.matches(/^d[0-9]+$/) || $k.matches(/^w[0-9]+$/) || $k.matches(/^a[0-9]+$/) || $k.matches(/^c[0-9]+$/) || $k.matches(/^l[0-9]+$/))) || (root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'engineer' && ($k === 'info' || $k.matches(/^(ord|b[0-9]+)$/) || $k.matches(/^[gqtr][0-9]+$/) || $k.matches(/^d[0-9]+$/) || $k.matches(/^w[0-9]+$/) || $k.matches(/^a[0-9]+$/))) || (root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'supervisor' && ($k.matches(/^[gqtr][0-9]+$/) || $k.matches(/^d[0-9]+$/) || $k.matches(/^w[0-9]+$/) || $k.matches(/^a[0-9]+$/))) || (root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'site' && ($k.matches(/^[gqtr][0-9]+$/) || $k.matches(/^d[0-9]+$/) || $k.matches(/^w[0-9]+$/) || $k.matches(/^a[0-9]+$/))) || (root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'accountant' && ($k === 'info' || $k.matches(/^c[0-9]+$/) || $k.matches(/^l[0-9]+$/))))) || (root.child('projects/'+$p+'/members/'+auth.uid+'/w').exists() && ($k === 'info' && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('i') || $k.matches(/^(ord|b[0-9]+)$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('b') || $k.matches(/^[gqtr][0-9]+$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('g') || $k.matches(/^d[0-9]+$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('d') || $k.matches(/^w[0-9]+$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('w') || $k.matches(/^a[0-9]+$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('a') || $k.matches(/^c[0-9]+$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('c') || $k.matches(/^l[0-9]+$/) && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().contains('l'))))))"
           }
+        }
+      }
+    },
+    "plog": {
+      "$p": {
+        ".read": "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || root.child('projects/'+$p+'/members/'+auth.uid).exists())",
+        "$e": {
+          ".write": "auth != null && ((root.child('projects/'+$p+'/meta/owner').val() === auth.uid) || (!data.exists() && ((root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'engineer' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'supervisor' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'site' || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'accountant') || (root.child('projects/'+$p+'/members/'+auth.uid+'/w').exists() && root.child('projects/'+$p+'/members/'+auth.uid+'/w').val().length > 0))))",
+          ".validate": "newData.child('u').val() === auth.uid && newData.child('t').isNumber()"
         }
       }
     },
@@ -65,6 +82,77 @@
         "entries": {
           "$e": {
             ".write": "auth != null && (root.child('books/'+$b+'/meta/owner').val() === auth.uid || root.child('books/'+$b+'/members/'+auth.uid+'/role').val() === 'edit')"
+          }
+        }
+      }
+    },
+    "truckbook": {
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+      "backups": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+      "invites": {
+        "$b": {
+          ".read": "auth != null && root.child('truckbook/books/'+$b+'/meta/owner').val() === auth.uid",
+          ".write": "auth != null && root.child('truckbook/books/'+$b+'/meta/owner').val() === auth.uid"
+        }
+      },
+      "pinvites": {
+        "$p": {
+          ".read": "auth != null && root.child('truckbook/projects/'+$p+'/meta/owner').val() === auth.uid",
+          ".write": "auth != null && root.child('truckbook/projects/'+$p+'/meta/owner').val() === auth.uid"
+        }
+      },
+      "projects": {
+        "$p": {
+          ".read": "auth != null && (data.child('meta/owner').val() === auth.uid || data.child('members/'+auth.uid+'/role').exists())",
+          ".write": "auth != null && data.child('meta/owner').val() === auth.uid",
+          "meta": {
+            ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
+            ".validate": "!data.exists() || newData.child('owner').val() === data.child('owner').val()"
+          },
+          "members": {
+            "$u": {
+              ".write": "auth != null && (root.child('truckbook/projects/'+$p+'/meta/owner').val() === auth.uid || ($u === auth.uid && !newData.exists()) || ($u === auth.uid && !data.exists() && root.child('truckbook/pinvites/'+$p+'/'+newData.child('code').val()).val() === newData.child('role').val()))",
+              ".validate": "newData.hasChildren(['role']) && (newData.child('role').val() === 'edit' || newData.child('role').val() === 'view')"
+            }
+          },
+          "stamp": {
+            ".write": "auth != null && (root.child('truckbook/projects/'+$p+'/meta/owner').val() === auth.uid || root.child('truckbook/projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit')"
+          },
+          "rec": {
+            "$k": {
+              ".write": "auth != null && (root.child('truckbook/projects/'+$p+'/meta/owner').val() === auth.uid || root.child('truckbook/projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit')"
+            }
+          }
+        }
+      },
+      "books": {
+        "$b": {
+          ".read": "auth != null && (data.child('meta/owner').val() === auth.uid || data.child('members/'+auth.uid+'/role').exists())",
+          ".write": "auth != null && data.child('meta/owner').val() === auth.uid",
+          "meta": {
+            ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
+            ".validate": "!data.exists() || newData.child('owner').val() === data.child('owner').val()"
+          },
+          "members": {
+            "$u": {
+              ".write": "auth != null && (root.child('truckbook/books/'+$b+'/meta/owner').val() === auth.uid || ($u === auth.uid && !newData.exists()) || ($u === auth.uid && !data.exists() && root.child('truckbook/invites/'+$b+'/'+newData.child('code').val()).val() === newData.child('role').val()))",
+              ".validate": "newData.hasChildren(['role']) && (newData.child('role').val() === 'edit' || newData.child('role').val() === 'view')"
+            }
+          },
+          "entries": {
+            "$e": {
+              ".write": "auth != null && (root.child('truckbook/books/'+$b+'/meta/owner').val() === auth.uid || root.child('truckbook/books/'+$b+'/members/'+auth.uid+'/role').val() === 'edit')"
+            }
           }
         }
       }

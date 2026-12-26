@@ -1,11 +1,9 @@
-/* Connection to your own Firebase project (optional: only needed for online backup and sharing).
-   These values are identifiers, not passwords: the database rules decide who can read or write what.
-   TruckBook has its own database, separate from any other app. Until you fill these in the app works
-   fully offline and the Online settings explain what is missing. See "Online backup and sharing" in the README.
-   You can also enter the first two under Settings -> Online backup -> Advanced. */
+/* Connection to the Firebase project shared by TruckBook, CashBook and Construction Project Management: one account works
+   in all three. These values are identifiers, not passwords: the database rules decide who can read or write what.
+   TruckBook keeps its data under truckbook/ in that database (see sync.js), apart from the other apps. */
 window.CB_CLOUD_DEFAULTS = {
-  dbUrl: '',
-  apiKey: '',
+  dbUrl: 'https://cashbook-1cebb-default-rtdb.firebaseio.com',
+  apiKey: 'AIzaSyCoaw_sMJraqsDGxoDmO5dLeJRsMCN99D8',
   // Web client ID of the Google provider (Firebase -> Authentication -> Sign-in method -> Google). Android app only.
-  googleClientId: ''
+  googleClientId: '230003433667-c7o68go2f96onii0quo4g4qhibeqkc5u.apps.googleusercontent.com'
 };

@@ -102,36 +102,31 @@ To try the web version only, open `web/index.html` in a browser.
 
 This is an independent project and is not affiliated with any commercial cashbook, fleet or wallet app.
 
-## Online backup and sharing: one-time setup (about 5 minutes)
+## Online backup and sharing (1.12.0): one Firebase for all apps
 
-The app has no server of its own. You create a free Firebase project that belongs to you, and every person who shares books uses the same project.
+TruckBook, CashBook and Construction Project Management use the same Firebase project. **One account (email and password, or Google) works in all three**, and the profile (name, phone, company, role) is shared. The data is kept apart:
 
-1. Go to <https://console.firebase.google.com>, sign in with Google, **Add project** (turn Google Analytics off).
-2. **Build → Authentication → Get started → Email/Password → Enable → Save.**
-3. **Build → Realtime Database → Create database** (pick any location, start in locked mode). Copy the database URL shown at the top, like `https://yourproject-default-rtdb.firebaseio.com`.
-4. In Realtime Database open the **Rules** tab, replace everything with the contents of [`firebase-rules.json`](firebase-rules.json) (also shown in the app under *Show database rules*) and **Publish**.
-5. **Project settings (gear) → General → Your apps → Web (`</>`)** and register an app; copy the `apiKey` value.
-6. In TruckBook go to Settings → Online backup, enter the database URL, the Web API key, your email and a password, and tap **Create account**. Other people use the same URL and key with their own email.
+| App | Where its online data is |
+|---|---|
+| TruckBook | everything under `truckbook/` |
+| CashBook | `books`, `invites`, `users/<uid>/books`, `backups/<uid>/cashbook` |
+| Construction Project Management | `projects`, `pinvites`, `plog`, `users/<uid>/projects`, `users/<uid>/libs`, `backups/<uid>` (latest and history) |
 
-To give every user the connection automatically, put the database URL and Web API key in `web/cloud-config.js` before building, so people only enter an email and password. Leave them empty to make users enter them under Advanced.
+The connection is in `web/cloud-config.js`.
 
-To share a book: open it, Settings → **Share this book**, pick *View only* or *Can edit*, **Create invite code**, and send the code. The other person signs in and pastes it under **Join a shared book**.
+**Set up once in the Firebase console**
 
-Notes: the free Firebase plan is plenty for cash books. Anyone with your database URL and key can try to create an account, so only give them to people you trust, and you can turn sign-ups off or delete users in the Firebase console. Online backup keeps the latest copy only.
+1. **Rules**: Realtime Database → **Rules**: replace everything with [`firebase-rules.json`](firebase-rules.json) and **Publish**. This file holds the rules of all three apps (the Construction Project Management rules plus the `truckbook` section). Until it is published, sign-in works but TruckBook's sync and backup are refused. When the Construction app's rules change, carry the change into this file; publishing a file without the `truckbook` section stops TruckBook's sync (it deletes nothing).
+2. **Google sign-in** (optional): Project settings → Your apps → add an **Android app** with package `com.truckbook.fleet` and this SHA-1 of `app/truckbook.keystore`: `38:2C:D3:F7:99:DC:0E:81:9A:6C:0B:A4:1B:AA:0D:31:2D:99:C3:51`. Email and password work without this step.
 
-**Update the rules once more for v1.7:** replace the Realtime Database rules with the new `firebase-rules.json` (it adds the `users` section for profiles and the list of your books) and Publish. Without this, signing up works but profiles and syncing to a second phone are refused.
-
-## Google sign-in (Android app)
-
-"Continue with Google" appears on the sign-in screen in the Android app. It needs, in Firebase: Authentication → Sign-in method → **Google** enabled, and an **Android app** registered with package `com.nhahmed.cashbook` and the SHA-1 of `app/truckbook.keystore` (`keytool -list -v -keystore app/truckbook.keystore -alias cashbook -storepass cashbook-sideload`). The Web client ID of the Google provider is set in `web/cloud-config.js`. A Google account with the same email as an existing email/password account is the same account in CashBook. Phone (SMS) two-factor is not supported yet.
+To share a book: open it, Settings → **Share this book**, pick *View only* or *Can edit*, **Create invite code**, and send the code. The other person signs in and pastes it under **Join a shared book**. Online backup keeps the latest copy only.
 
 ## 1.0.0 – a new, independent app
 
 TruckBook started from the CashBook code and keeps its cash books, contacts, reminders, reports, backup, PIN, calendar, languages and online sync, but it is a different app:
 
 - **Own identity**: name TruckBook, package id `com.truckbook.fleet`, new signing key (`app/truckbook.keystore`), truck icon, and its own storage on the phone, so it never reads or overwrites CashBook data. Backup files are named `truckbook-*`.
-- **Own online database**: `web/cloud-config.js` is empty. Follow "Online backup and sharing" below with your own Firebase project and paste its database URL and Web API key (and, optionally, the Google client ID). Until then everything works offline and Settings → Online backup says what is missing.
+- **Own online place**: since 1.12.0 it uses the shared Firebase project with its data under `truckbook/` (see "Online backup and sharing").
 - **Dump-truck fleet management instead of construction projects**: trucks, trips, fuel and repairs, drivers, customer invoices and profit per truck (see Features). There is no bill of quantities, payment certificate, variation order, budget or site diary.
 - **Cost codes**: fuel, spare parts, tyres, repairs and service, driver pay, insurance and licence, permits and fees, overhead, other. A cash-out entry in a linked book can be tagged to a truck.
 - To bring over data from CashBook, use its backup file: **Restore from a backup file** keeps cash books and contacts; old projects are converted (supplier bills and workers are kept, BoQ and certificates are dropped).
-- Database rules (`firebase-rules.json`) are the same as before and work for any new Firebase project.

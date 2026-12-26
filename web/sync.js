@@ -272,58 +272,64 @@
       });
     }
 
+    /* This database is shared with CashBook and Construction Project Management. The account and the profile (name, phone,
+       company, role) are common to all of them; everything else of this app lives under truckbook/, so the apps never
+       read, change or delete each other's data. */
+    var ROOT = 'truckbook/';
+    function PROFILE() { return 'users/' + cfg().uid + '/profile'; }
+
     /* online backup of one user's whole state */
     function backupPut(text) {
-      return db('PUT', 'backups/' + cfg().uid, { u: now(), data: text });
+      return db('PUT', ROOT + 'backups/' + cfg().uid, { u: now(), data: text });
     }
-    function backupGet() { return db('GET', 'backups/' + cfg().uid); }
+    function backupGet() { return db('GET', ROOT + 'backups/' + cfg().uid); }
 
     /* shared books */
     function createBook(id, name) {
       var me = cfg(), pr = me.profile || {};
-      return db('PUT', 'books/' + id + '/meta', { owner: me.uid, ownerEmail: me.email || '', ownerName: pr.name || '', name: name, created: now() });
+      return db('PUT', ROOT + 'books/' + id + '/meta', { owner: me.uid, ownerEmail: me.email || '', ownerName: pr.name || '', name: name, created: now() });
     }
-    function setBookName(id, name) { return db('PUT', 'books/' + id + '/meta/name', name); }
+    function setBookName(id, name) { return db('PUT', ROOT + 'books/' + id + '/meta/name', name); }
 
     /* my profile and my list of books (so a new phone finds them) */
     function profilePut(p) {
       var clean = { name: String(p.name || '').slice(0, 60), phone: String(p.phone || '').slice(0, 30), company: String(p.company || '').slice(0, 60), role: String(p.role || '').slice(0, 40) };
-      return db('PUT', 'users/' + cfg().uid + '/profile', clean).then(function () { patchCfg({ profile: clean }); return clean; });
+      return db('PUT', PROFILE(), clean).then(function () { patchCfg({ profile: clean }); return clean; });
     }
     function profileGet() {
-      return db('GET', 'users/' + cfg().uid + '/profile').then(function (p) { if (p) patchCfg({ profile: p }); return p; });
+      return db('GET', PROFILE()).then(function (p) { if (p) patchCfg({ profile: p }); return p; });
     }
-    function indexPut(id, name, role) { return db('PUT', 'users/' + cfg().uid + '/books/' + id, { name: String(name).slice(0, 40), role: role }); }
-    function indexGet() { return db('GET', 'users/' + cfg().uid + '/books'); }
-    function indexDelete(id) { return db('DELETE', 'users/' + cfg().uid + '/books/' + id); }
-    function getBook(id) { return db('GET', 'books/' + id); }
+    function indexPut(id, name, role) { return db('PUT', ROOT + 'users/' + cfg().uid + '/books/' + id, { name: String(name).slice(0, 40), role: role }); }
+    function indexGet() { return db('GET', ROOT + 'users/' + cfg().uid + '/books'); }
+    function indexDelete(id) { return db('DELETE', ROOT + 'users/' + cfg().uid + '/books/' + id); }
+    function getBook(id) { return db('GET', ROOT + 'books/' + id); }
     function pushEntries(id, map) {
       var upd = {};
       Object.keys(map).forEach(function (k) { upd['entries/' + k] = map[k]; });
       if (!Object.keys(upd).length) return Promise.resolve(null);
-      return db('PATCH', 'books/' + id, upd);
+      return db('PATCH', ROOT + 'books/' + id, upd);
     }
     function createInvite(id, role) {
       var code = newInviteCode(role);
-      return db('PUT', 'invites/' + id + '/' + code, role === 'edit' ? 'edit' : 'view').then(function () { return code; });
+      return db('PUT', ROOT + 'invites/' + id + '/' + code, role === 'edit' ? 'edit' : 'view').then(function () { return code; });
     }
-    function revokeInvites(id) { return db('DELETE', 'invites/' + id); }
+    function revokeInvites(id) { return db('DELETE', ROOT + 'invites/' + id); }
     function join(id, code, role) {
       var me = cfg();
       // the invite is validated by the database rules
-      return db('PUT', 'books/' + id + '/members/' + me.uid, { role: role, code: code, email: me.email || '', name: (me.profile && me.profile.name) || '' });
+      return db('PUT', ROOT + 'books/' + id + '/members/' + me.uid, { role: role, code: code, email: me.email || '', name: (me.profile && me.profile.name) || '' });
     }
-    function setRole(id, uid, role) { return db('PUT', 'books/' + id + '/members/' + uid + '/role', role === 'edit' ? 'edit' : 'view'); }
-    function removeMember(id, uid) { return db('DELETE', 'books/' + id + '/members/' + uid); }
-    function deleteBook(id) { return db('DELETE', 'invites/' + id).then(function () { return db('DELETE', 'books/' + id); }); }   // invites first: their rule needs the book's owner
+    function setRole(id, uid, role) { return db('PUT', ROOT + 'books/' + id + '/members/' + uid + '/role', role === 'edit' ? 'edit' : 'view'); }
+    function removeMember(id, uid) { return db('DELETE', ROOT + 'books/' + id + '/members/' + uid); }
+    function deleteBook(id) { return db('DELETE', ROOT + 'invites/' + id).then(function () { return db('DELETE', ROOT + 'books/' + id); }); }   // invites first: their rule needs the book's owner
 
     /* shared projects */
     function createProject(id, name) {
       var me = cfg(), pr = me.profile || {};
-      return db('PUT', 'projects/' + id + '/meta', { owner: me.uid, ownerEmail: me.email || '', ownerName: pr.name || '', name: name, created: now() });
+      return db('PUT', ROOT + 'projects/' + id + '/meta', { owner: me.uid, ownerEmail: me.email || '', ownerName: pr.name || '', name: name, created: now() });
     }
-    function getProjectStamp(id) { return db('GET', 'projects/' + id + '/stamp'); }
-    function getProject(id) { return db('GET', 'projects/' + id); }
+    function getProjectStamp(id) { return db('GET', ROOT + 'projects/' + id + '/stamp'); }
+    function getProject(id) { return db('GET', ROOT + 'projects/' + id); }
     function pushRecs(id, map) {
       var keys = Object.keys(map), chain = Promise.resolve(false), i;
       if (!keys.length) return Promise.resolve(false);
@@ -333,32 +339,32 @@
             var upd = {};
             part.forEach(function (k) { upd['rec/' + k] = map[k]; });
             if (last) upd.stamp = now();
-            return db('PATCH', 'projects/' + id, upd);
+            return db('PATCH', ROOT + 'projects/' + id, upd);
           });
         })(keys.slice(i, i + 400), i + 400 >= keys.length);
       }
       return chain.then(function () { return true; });
     }
-    function bumpProject(id) { return db('PUT', 'projects/' + id + '/stamp', now()); }
-    function pIndexPut(id, name, role) { return db('PUT', 'users/' + cfg().uid + '/projects/' + id, { name: String(name).slice(0, 60), role: role }); }
-    function pIndexGet() { return db('GET', 'users/' + cfg().uid + '/projects'); }
-    function pIndexDelete(id) { return db('DELETE', 'users/' + cfg().uid + '/projects/' + id); }
+    function bumpProject(id) { return db('PUT', ROOT + 'projects/' + id + '/stamp', now()); }
+    function pIndexPut(id, name, role) { return db('PUT', ROOT + 'users/' + cfg().uid + '/projects/' + id, { name: String(name).slice(0, 60), role: role }); }
+    function pIndexGet() { return db('GET', ROOT + 'users/' + cfg().uid + '/projects'); }
+    function pIndexDelete(id) { return db('DELETE', ROOT + 'users/' + cfg().uid + '/projects/' + id); }
     function createPInvite(id, role) {
       var code = newInviteCode(role);
-      return db('PUT', 'pinvites/' + id + '/' + code, role === 'edit' ? 'edit' : 'view').then(function () { return code; });
+      return db('PUT', ROOT + 'pinvites/' + id + '/' + code, role === 'edit' ? 'edit' : 'view').then(function () { return code; });
     }
-    function revokePInvites(id) { return db('DELETE', 'pinvites/' + id); }
+    function revokePInvites(id) { return db('DELETE', ROOT + 'pinvites/' + id); }
     function joinProject(id, code, role) {
       var me = cfg();
-      return db('PUT', 'projects/' + id + '/members/' + me.uid, { role: role, code: code, email: me.email || '', name: (me.profile && me.profile.name) || '' });
+      return db('PUT', ROOT + 'projects/' + id + '/members/' + me.uid, { role: role, code: code, email: me.email || '', name: (me.profile && me.profile.name) || '' });
     }
     function setPRole(id, uid, role) {
-      return db('PUT', 'projects/' + id + '/members/' + uid + '/role', role === 'edit' ? 'edit' : 'view').then(function () { return bumpProject(id); });
+      return db('PUT', ROOT + 'projects/' + id + '/members/' + uid + '/role', role === 'edit' ? 'edit' : 'view').then(function () { return bumpProject(id); });
     }
     function removePMember(id, uid, isOwner) {
-      return db('DELETE', 'projects/' + id + '/members/' + uid).then(function () { return isOwner ? bumpProject(id) : null; });
+      return db('DELETE', ROOT + 'projects/' + id + '/members/' + uid).then(function () { return isOwner ? bumpProject(id) : null; });
     }
-    function deleteProject(id) { return db('DELETE', 'pinvites/' + id).then(function () { return db('DELETE', 'projects/' + id); }); }
+    function deleteProject(id) { return db('DELETE', ROOT + 'pinvites/' + id).then(function () { return db('DELETE', ROOT + 'projects/' + id); }); }
 
     return {
       createProject: createProject, getProjectStamp: getProjectStamp, getProject: getProject, pushRecs: pushRecs, bumpProject: bumpProject,
@@ -373,57 +379,8 @@
     };
   }
 
-  /* The database rules to paste into the Firebase console (also in README). */
-  var RULES = {
-    rules: {
-      users: { '$uid': { '.read': 'auth != null && auth.uid === $uid', '.write': 'auth != null && auth.uid === $uid' } },
-      backups: { '$uid': { '.read': 'auth != null && auth.uid === $uid', '.write': 'auth != null && auth.uid === $uid' } },
-      invites: { '$b': {
-        '.read': "auth != null && root.child('books/'+$b+'/meta/owner').val() === auth.uid",
-        '.write': "auth != null && root.child('books/'+$b+'/meta/owner').val() === auth.uid"
-      } },
-      pinvites: { '$p': {
-        '.read': "auth != null && root.child('projects/'+$p+'/meta/owner').val() === auth.uid",
-        '.write': "auth != null && root.child('projects/'+$p+'/meta/owner').val() === auth.uid"
-      } },
-      projects: { '$p': {
-        '.read': "auth != null && (data.child('meta/owner').val() === auth.uid || data.child('members/'+auth.uid+'/role').exists())",
-        '.write': "auth != null && data.child('meta/owner').val() === auth.uid",
-        meta: {
-          '.write': "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
-          '.validate': "!data.exists() || newData.child('owner').val() === data.child('owner').val()"
-        },
-        members: { '$u': {
-          '.write': "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || ($u === auth.uid && !newData.exists()) || ($u === auth.uid && !data.exists() && root.child('pinvites/'+$p+'/'+newData.child('code').val()).val() === newData.child('role').val()))",
-          '.validate': "newData.hasChildren(['role']) && (newData.child('role').val() === 'edit' || newData.child('role').val() === 'view')"
-        } },
-        stamp: {
-          '.write': "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit')"
-        },
-        rec: { '$k': {
-          '.write': "auth != null && (root.child('projects/'+$p+'/meta/owner').val() === auth.uid || root.child('projects/'+$p+'/members/'+auth.uid+'/role').val() === 'edit')"
-        } }
-      } },
-      books: { '$b': {
-        '.read': "auth != null && (data.child('meta/owner').val() === auth.uid || data.child('members/'+auth.uid+'/role').exists())",
-        '.write': "auth != null && data.child('meta/owner').val() === auth.uid",
-        meta: {
-          '.write': "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
-          '.validate': "!data.exists() || newData.child('owner').val() === data.child('owner').val()"
-        },
-        members: { '$u': {
-          '.write': "auth != null && (root.child('books/'+$b+'/meta/owner').val() === auth.uid || ($u === auth.uid && !newData.exists()) || ($u === auth.uid && !data.exists() && root.child('invites/'+$b+'/'+newData.child('code').val()).val() === newData.child('role').val()))",
-          '.validate': "newData.hasChildren(['role']) && (newData.child('role').val() === 'edit' || newData.child('role').val() === 'view')"
-        } },
-        entries: { '$e': {
-          '.write': "auth != null && (root.child('books/'+$b+'/meta/owner').val() === auth.uid || root.child('books/'+$b+'/members/'+auth.uid+'/role').val() === 'edit')"
-        } }
-      } }
-    }
-  };
-
   return {
-    sig: sig, pack: pack, merge: merge, mergeRecs: mergeRecs, rsig: rsig, newProjectId: newProjectId, FIELDS: FIELDS, RULES: RULES,
+    sig: sig, pack: pack, merge: merge, mergeRecs: mergeRecs, rsig: rsig, newProjectId: newProjectId, FIELDS: FIELDS,
     createCloud: createCloud, cleanDbUrl: cleanDbUrl, newBookId: newBookId, newInviteCode: newInviteCode, parseShare: parseShare
   };
 });
