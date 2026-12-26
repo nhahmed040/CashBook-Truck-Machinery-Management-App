@@ -21,6 +21,7 @@
     "rst_contacts": "Contacts",
     "rst_debts": "Debts",
     "rst_missing": "{n} that are missing here",
+    "about_new_21": "Requests to connect, accepted requests and things shared with you stay under the bell until you clear them, with Accept and Refuse there. The phone can also show them when the app is closed.",
     "about_new_20": "Share with people from your own list, without codes. Restoring brings back single books as copies and no longer replaces everything. Your businesses go online by themselves."
    },
    "om": {
@@ -43,6 +44,7 @@
     "rst_contacts": "Namoota quunnamtii",
     "rst_debts": "Liqaa",
     "rst_missing": "{n} asitti hin jirre",
+    "about_new_21": "Gaaffiin wal qabachuu, gaaffiin fudhatame fi wanti siif qoodame hanga haqxutti 🔔 jala turu, achittis Fudhadhu ykn Didi. Appiin cufamus bilbilli kee agarsiisuu danda’a.",
     "about_new_20": "Namoota tarree kee keessa jiran waliin koodii malee qoodi. Kuusaa irraa kitaaba tokko tokkoon akka garagalchaatti deebisi."
    },
    "am": {
@@ -65,6 +67,7 @@
     "rst_contacts": "እውቂያዎች",
     "rst_debts": "ዕዳዎች",
     "rst_missing": "{n} እዚህ የሌሉ",
+    "about_new_21": "የመገናኘት ጥያቄዎች፣ የተቀበሉ ጥያቄዎችና የተጋሩልዎ ነገሮች እስኪያጸዱ ድረስ በደወሉ 🔔 ስር ይቆያሉ፤ እዚያው መቀበል ወይም አለመቀበል ይችላሉ። መተግበሪያው ሲዘጋም ስልኩ ሊያሳያቸው ይችላል።",
     "about_new_20": "ያለ ኮድ ከዝርዝርዎ ሰዎች ጋር ያጋሩ። ከምትኬ ነጠላ ደብተሮች እንደ ቅጂ ይመለሳሉ።"
    }
   };
