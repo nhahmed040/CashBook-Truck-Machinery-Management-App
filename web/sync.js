@@ -197,8 +197,8 @@
     var now = env.now || function () { return Date.now(); };
     function cfg() {
       var c = env.store.get() || {}, d = env.defaults || {};
-      if (!c.dbUrl && d.dbUrl) c.dbUrl = d.dbUrl;
-      if (!c.apiKey && d.apiKey) c.apiKey = d.apiKey;
+      if (d.dbUrl) c.dbUrl = d.dbUrl;          // the built-in connection always wins over one typed in an older version
+      if (d.apiKey) c.apiKey = d.apiKey;
       return c;
     }
     function patchCfg(p) { var c = cfg(); Object.keys(p).forEach(function (k) { c[k] = p[k]; }); env.store.set(c); return c; }

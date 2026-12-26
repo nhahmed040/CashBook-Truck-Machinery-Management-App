@@ -112,7 +112,7 @@ TruckBook, CashBook and Construction Project Management use the same Firebase pr
 | CashBook | `books`, `invites`, `users/<uid>/books`, `backups/<uid>/cashbook` |
 | Construction Project Management | `projects`, `pinvites`, `plog`, `users/<uid>/projects`, `users/<uid>/libs`, `backups/<uid>` (latest and history) |
 
-The connection is in `web/cloud-config.js`.
+The connection is in `web/cloud-config.js`. Since 1.12.1 it is fixed in the app: the Advanced boxes are gone, and a database URL or key typed in an older version is ignored.
 
 **Set up once in the Firebase console**
 
