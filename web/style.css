@@ -454,7 +454,7 @@ details.more > summary::-webkit-details-marker { display: none; }
 details.more[open] > summary { margin-bottom: 8px; }
 details.more .row + .row { margin-top: 8px; }
 
-.subhead { margin: 14px 0 4px; padding-top: 10px; border-top: 1px dashed var(--line, #d9dde3); font-size: 13px; font-weight: 600; opacity: .75; text-transform: none; }
+.subhead { margin: 14px 0 4px; padding-top: 10px; border-top: 1px dashed var(--line, #d9dde3); font-size: .82rem; font-weight: 600; opacity: .75; text-transform: none; }
 
 /* ---- list of books (Entries tab home) ---- */
 body.view-entries .bookbar select { display: none; }
@@ -570,7 +570,7 @@ body.view-entries.books-home #bookBtn, body.view-entries.books-home .fab { displ
 /* header: the book picker only matters on the Entries tab */
 body:not(.view-entries) #bookSelect, body:not(.view-entries) #bookBtn, body:not(.view-entries) #bizSelect { display: none; }
 .filterrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
-.filterrow select { min-width: 0; width: 100%; padding: 8px 6px; font-size: 14px; text-overflow: ellipsis; }
+.filterrow select { min-width: 0; width: 100%; padding: 8px 6px; font-size: .88rem; text-overflow: ellipsis; }
 .gsdone { padding: 8px 4px; opacity: .75; }
 
 .rstov .rstrow { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
@@ -634,7 +634,7 @@ button.quiet { border-color: transparent; background: transparent; }
 .syncline.good i { background: var(--in); } .syncline.bad { color: var(--out); } .syncline.bad i { background: var(--out); }
 .setnote { margin: 8px 4px 0; font-size: .82rem; color: var(--muted); }
 /* short lists as tap buttons */
-.pick { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; max-width: 100%; }
+.pick { display: flex; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; max-width: 100%; }
 .pick button { flex: 1 1 auto; border: 0; background: transparent; padding: 8px 11px; min-height: 36px; font-size: .88rem; border-radius: 7px; color: var(--text); white-space: nowrap; }
 .pick button.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 /* on / off */
@@ -658,3 +658,25 @@ input.sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 #bizPanel { padding-top: 14px; } #bizPanel > h2 { display: none; }
 .setbody h2 { font-size: .98rem; margin: 6px 0 0; }
 .whonote { flex: 1 0 100%; }
+/* text size and spacing (Settings) */
+:root[data-text="s"] { font-size: 14px; } :root[data-text="l"] { font-size: 18px; } :root[data-text="xl"] { font-size: 20px; }
+:root[data-density="compact"] .panel { padding: 10px; margin-bottom: 8px; gap: 8px; }
+:root[data-density="compact"] .item { padding-top: 6px; padding-bottom: 6px; }
+:root[data-density="compact"] .bookrow { padding-top: 7px; padding-bottom: 7px; }
+:root[data-density="compact"] .summary { gap: 8px; margin-bottom: 8px; } :root[data-density="compact"] .card { padding: 8px 12px; }
+:root[data-density="compact"] .setrow { min-height: 48px; padding-top: 6px; padding-bottom: 6px; } :root[data-density="compact"] .setgrp { margin-bottom: 14px; }
+:root[data-density="compact"] main :is(input, select, textarea):not([type=checkbox]), :root[data-density="compact"] main button:not(.icon):not(.setrow):not(.item) { padding-top: 6px; padding-bottom: 6px; }
+.tabs button { min-width: 0; flex: 1 1 min-content; padding-left: 2px; padding-right: 2px; } .tabs button b { font-size: min(.68rem, 2.9vw); max-width: 100%; overflow-wrap: break-word; }
+/* large text on a phone: the name gets the whole line, the amount stands below it */
+@media (max-width: 480px) {
+  :root:is([data-text="l"], [data-text="xl"]) .item { flex-wrap: wrap; row-gap: 4px; } :root:is([data-text="l"], [data-text="xl"]) .item .meta { flex: 1 1 calc(100% - 70px); } :root:is([data-text="l"], [data-text="xl"]) .item > :last-child:not(.meta) { margin-left: auto; }
+  :root:is([data-text="l"], [data-text="xl"]) .bookrow { flex-wrap: wrap; row-gap: 4px; } :root:is([data-text="l"], [data-text="xl"]) .bookrow .bmid { flex: 1 1 calc(100% - 150px); }
+  :root:is([data-text="l"], [data-text="xl"]) .bookrow .bmenu { order: 2; } :root:is([data-text="l"], [data-text="xl"]) .bookrow .bbal { order: 3; flex: 1 0 100%; text-align: right; }
+}
+/* a long amount gets smaller instead of breaking */
+.summary .card { container-type: inline-size; }
+.summary .value { white-space: nowrap; overflow-wrap: normal; }
+.card.in .value, .card.out .value { font-size: min(1.25rem, calc(158cqi / var(--n, 12))); }
+.card.balance .value { font-size: min(2.1rem, calc(158cqi / var(--n, 12))); }
+/* a name breaks between words, not inside one */
+.bookrow .bmid { min-width: min-content; } .bookrow .bname, .item .title { overflow-wrap: break-word; }

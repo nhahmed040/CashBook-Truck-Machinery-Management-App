@@ -29,6 +29,7 @@
 
   /* small "pop" animation when a number changes */
   function setVal(node, text) {
+    node.style.setProperty('--n', String(Math.max(8, text.length)));   // style.css shrinks long amounts so they stay on one line
     if (node.textContent === text) return;
     var had = node.textContent !== '';
     node.textContent = text;
@@ -132,6 +133,15 @@
 
   /* ---------- theme ---------- */
   var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  /* text size and spacing: a choice of this device */
+  function uiPrefs() { try { return JSON.parse(localStorage.getItem('cbs.ui.v1')) || {}; } catch (e) { return {}; } }
+  function applyUi() {
+    var u = uiPrefs(), r = document.documentElement;
+    r.setAttribute('data-density', u.density === 'compact' ? 'compact' : 'comfortable');
+    r.setAttribute('data-text', ['s', 'm', 'l', 'xl'].indexOf(u.text) >= 0 ? u.text : 'm');
+  }
+  function setUi(k, v) { var u = uiPrefs(); u[k] = v; try { localStorage.setItem('cbs.ui.v1', JSON.stringify(u)); } catch (e) { /* only until the app is closed */ } applyUi(); }
+  applyUi();
   function applyTheme() {
     var th = state.settings.theme;
     var dark = th === 'dark' || (th === 'system' && darkQuery && darkQuery.matches);
@@ -869,6 +879,8 @@
     });
   }
 
+  $('textSel').addEventListener('change', function () { setUi('text', this.value); });
+  $('densitySel').addEventListener('change', function () { setUi('density', this.value); });
   function renderSettings() {
     $('langSel').value = state.settings.lang;
     $('themeSel').value = state.settings.theme;
@@ -883,7 +895,8 @@
     $('setPinBtn').textContent = hasPin ? t('change_pin') : t('set_pin');
     $('removePinBtn').hidden = !hasPin;
     $('aboutVer').textContent = APP_VERSION + ' (build ' + APP_BUILD + ')';
-    ['themeSel', 'langSel', 'calSel'].forEach(pickButtons);
+    $('densitySel').value = uiPrefs().density === 'compact' ? 'compact' : 'comfortable'; $('textSel').value = uiPrefs().text || 'm';
+    ['themeSel', 'textSel', 'densitySel', 'langSel', 'calSel'].forEach(pickButtons);
     settingsNav();
   }
   /* a short list as tap buttons; the hidden select stays the one that holds the value and tells the rest of the app */
@@ -3385,7 +3398,7 @@
   };
   $('newsBtn').addEventListener('click', function () { window.__openNews(); });
 
-  var APP_VERSION = '1.15.0', APP_BUILD = 18;
+  var APP_VERSION = '1.15.1', APP_BUILD = 19;
   $('aboutBtn').addEventListener('click', function () { $('aboutVersion').textContent = APP_VERSION + ' (build ' + APP_BUILD + ')'; openModal('aboutModal'); });
   $('aboutBackup').addEventListener('click', function () { closeModal('aboutModal'); var b = $('backupBtn'); b.scrollIntoView({ block: 'center' }); b.click(); });
   $('closeAbout').addEventListener('click', function () { closeModal('aboutModal'); });
