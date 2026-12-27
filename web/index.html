@@ -171,60 +171,63 @@
     </section>
 
     <!-- SETTINGS -->
-    <section id="view-settings" class="view" hidden>
-      <div class="panel" id="cloudPanel"></div>
-
-      <div class="panel">
-        <label class="field"><span data-i18n="language">Language</span>
-          <select id="langSel">
-            <option value="en">English</option>
-            <option value="om">Afaan Oromoo</option>
-            <option value="am">አማርኛ</option>
-          </select>
-        </label>
-        <label class="field"><span data-i18n="currency">Currency</span><select id="curSel"></select></label>
-        <label class="field"><span data-i18n="calendar">Calendar</span>
-          <select id="calSel">
-            <option value="gregorian" data-i18n="cal_gregorian">Gregorian</option>
-            <option value="ethiopian" data-i18n="cal_ethiopian">Ethiopian (E.C.)</option>
-          </select>
-        </label>
-        <p class="muted small" data-i18n="cal_note">Dates are stored in the Gregorian calendar.</p>
-        <label class="field"><span data-i18n="theme">Theme</span>
-          <select id="themeSel">
-            <option value="system" data-i18n="theme_system">System</option>
-            <option value="light" data-i18n="theme_light">Light</option>
-            <option value="dark" data-i18n="theme_dark">Dark</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="panel">
-        <h2 data-i18n="security">Security</h2>
-        <p class="muted small"><span data-i18n="pin_lock">PIN lock</span>: <strong id="pinStatus"></strong></p>
-        <div class="row">
-          <button type="button" id="setPinBtn"></button>
-          <button type="button" id="removePinBtn" class="danger" data-i18n="remove_pin">Remove PIN</button>
+    <section id="view-settings" class="view setpage" hidden>
+      <div class="sethead"><h2 data-i18n="settings">Settings</h2></div>
+      <div class="setwrap">
+        <nav class="setnav" id="setNav"></nav>
+        <div class="setcol">
+          <section class="setgrp" id="sgAccount">
+            <h3 data-i18n="st_account">Account and sync</h3>
+            <div class="setcard" id="cloudPanel"></div>
+          </section>
+          <section class="setgrp" id="sgBook">
+            <h3 data-i18n="st_book">This book</h3>
+            <div class="setcard">
+            <div id="bookPanel"></div>
+            <button type="button" id="exportBtn" class="setrow go"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 10v7M9 14l3 3 3-3"></path></svg></span><span class="stx"><b data-i18n="export_csv">Export this book (CSV)</b><small data-i18n="st_export_sub">All its entries, for Excel</small></span><span class="chev" aria-hidden="true">›</span></button>
+            <button type="button" id="clearBtn" class="setrow go risk"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"></path></svg></span><span class="stx"><b data-i18n="clear_book">Clear this book</b><small data-i18n="st_clear_sub">Removes every entry in this book</small></span><span class="chev" aria-hidden="true">›</span></button>
+            </div>
+          </section>
+          <section class="setgrp" id="sgLook">
+            <h3 data-i18n="st_looklang">Look and language</h3>
+            <div class="setcard">
+            <div class="setrow"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14a8 8 0 11-10-10 7 7 0 0010 10z"></path></svg></span><span class="stx"><b data-i18n="theme">Theme</b></span><span class="sct"><select id="themeSel"><option value="system" data-i18n="theme_system">System</option><option value="light" data-i18n="theme_light">Light</option><option value="dark" data-i18n="theme_dark">Dark</option></select></span></div>
+            <div class="setrow"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg></span><span class="stx"><b data-i18n="language">Language</b></span><span class="sct"><select id="langSel"><option value="en">English</option><option value="om">Afaan Oromoo</option><option value="am">አማርኛ</option></select></span></div>
+            <div class="setrow"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg></span><span class="stx"><b data-i18n="calendar">Calendar</b><small data-i18n="st_cal_sub">Only how dates are shown. Files keep Gregorian dates</small></span><span class="sct"><select id="calSel"><option value="gregorian" data-i18n="cal_gregorian">Gregorian</option><option value="ethiopian" data-i18n="cal_ethiopian">Ethiopian (E.C.)</option></select></span></div>
+            <div class="setrow"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9 9h6M9 13h6M12 9v7"></path></svg></span><span class="stx"><b data-i18n="currency">Currency</b></span><span class="sct"><select id="curSel"></select></span></div>
+            </div>
+          </section>
+          <section class="setgrp" id="sgBiz">
+            <h3 data-i18n="st_biz">Businesses and staff</h3>
+            <div class="setcard">
+            <div class="setbody" id="bizPanel"></div>
+            </div>
+          </section>
+          <section class="setgrp" id="sgData">
+            <h3 data-i18n="st_data">Backup and safety</h3>
+            <div class="setcard">
+            <div class="setrow"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"></path></svg></span><span class="stx"><b data-i18n="st_file">Backup file</b><small id="backupState"></small></span><span class="sct"><button type="button" id="backupBtn" class="primary" data-i18n="backup_now">Back up now</button></span></div>
+            <div id="cloudBackup"></div>
+            <button type="button" id="restoreBtn" class="setrow go"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 3M6 3v4h4"></path></svg></span><span class="stx"><b data-i18n="restore">Restore from a backup file</b><small data-i18n="st_restore_sub">Adds copies. Your present books stay</small></span><span class="chev" aria-hidden="true">›</span></button>
+            <button type="button" id="prerestoreBtn" class="setrow go" hidden><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"></path></svg></span><span class="stx"><b data-i18n="prerestore">Undo last restore</b></span><span class="chev" aria-hidden="true">›</span></button>
+            <button type="button" id="trashBtn" class="setrow go"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"></path></svg></span><span class="stx"><b data-i18n="recently_deleted">Recently deleted</b><small data-i18n="st_trash_sub">Kept for 30 days</small></span><span class="cnt" id="trashCount"></span><span class="chev" aria-hidden="true">›</span></button>
+            <input type="file" id="restoreFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden>
+            </div>
+            <p class="setnote" data-i18n="st_file_note">The backup file holds all data and photos. Send it to yourself on WhatsApp or email, so it is safe if you lose the phone.</p>
+          </section>
+          <section class="setgrp" id="sgPrivacy">
+            <h3 data-i18n="st_privacy">Privacy</h3>
+            <div class="setcard">
+            <div class="setrow"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 018 0v3"></path></svg></span><span class="stx"><b data-i18n="pin_lock">PIN lock</b><small><strong id="pinStatus"></strong> · <span data-i18n="st_pin_sub">asks for a PIN when the app opens</span></small></span><span class="sct"><button type="button" id="setPinBtn"></button><button type="button" id="removePinBtn" class="danger quiet" data-i18n="remove_pin">Remove PIN</button></span></div>
+            </div>
+          </section>
+          <section class="setgrp" id="sgAbout">
+            <h3 data-i18n="about">About</h3>
+            <div class="setcard">
+            <button type="button" id="aboutBtn" class="setrow go"><span class="sic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></span><span class="stx"><b data-i18n="st_about">Version and what’s new</b><small id="aboutVer"></small></span><span class="chev" aria-hidden="true">›</span></button>
+            </div>
+          </section>
         </div>
-        <p class="muted small" data-i18n="pin_note">The PIN is a simple lock for casual privacy.</p>
-      </div>
-
-      <div class="panel" id="bizPanel"></div>
-
-      <button type="button" id="aboutBtn" class="block"><span aria-hidden="true">ℹ️</span> <span data-i18n="about">About</span></button>
-
-      <div class="panel">
-        <h2 data-i18n="data">Data</h2>
-        <p id="backupState" class="muted small"></p>
-        <button type="button" id="backupBtn" class="block primary" data-i18n="backup">Backup all data</button>
-        <button type="button" id="restoreBtn" class="block" data-i18n="restore">Restore from file</button>
-        <button type="button" id="prerestoreBtn" class="block" data-i18n="prerestore" hidden>Undo last restore</button>
-        <button type="button" id="trashBtn" class="block">Recently deleted</button>
-        <input type="file" id="restoreFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden>
-        <button type="button" id="exportBtn" class="block" data-i18n="export_csv">Export this book (CSV)</button>
-        <button type="button" id="clearBtn" class="block danger" data-i18n="clear_book">Clear this book</button>
-        <p class="muted small" data-i18n="about_note">Data stays on this device. Back it up regularly.</p>
-        <p class="muted small" data-i18n="photos_note">Photos are stored on this device and are not inside the normal backup. Back them up here.</p>
       </div>
     </section>
   </main>
@@ -307,6 +310,7 @@
       <details class="aboutsec" open>
         <summary data-i18n="about_new_title">What’s new</summary>
         <ul>
+          <li data-i18n="about_new_22">New Settings page: account and sync on top, clear groups, and tap buttons instead of long lists.</li>
           <li data-i18n="about_new_21">Requests to connect, accepted requests and things shared with you stay under the bell until you clear them, with Accept and Refuse there. The phone can also show them when the app is closed.</li>
           <li data-i18n="about_new_20">Share with people from your own list, without codes. Restoring brings back single books as copies and no longer replaces everything. Your businesses go online by themselves.</li>
           <li data-i18n="about_new_9">Share a whole fleet: view only or can edit</li>
