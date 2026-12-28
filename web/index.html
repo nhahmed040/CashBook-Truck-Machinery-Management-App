@@ -56,6 +56,7 @@
           <span class="addtext"><b data-i18n="add_new_book">Add New Book</b><small data-i18n="add_new_book_sub">Click to quickly add books</small></span>
           <span class="plus" aria-hidden="true">+</span>
         </button>
+        <button type="button" id="joinBookBtn" class="linkbtn block">🔑 <span data-i18n="st_join">Join with an invite code</span></button>
         <ul id="bookList" class="booklist"></ul>
         <p id="noBooks" class="empty" data-i18n="no_books_found" hidden>No books found.</p>
       </div>
@@ -64,6 +65,7 @@
       <div class="booktitle">
         <button type="button" id="backBooks" class="icon" data-i18n-aria="back" aria-label="Back">←</button>
         <div class="btext"><b id="bookTitle"></b><small id="bookSub"></small></div>
+        <button type="button" id="shareBookBtn" class="icon shareopen" data-i18n-aria="m_share" aria-label="Share">👥</button>
       </div>
       <div class="summary">
         <div class="card balance"><span class="label" data-i18n="balance">Net balance</span><span class="value" id="balance"></span></div>
@@ -398,6 +400,7 @@
   <script src="calendar.js"></script>
   <script src="sync.js"></script>
   <script src="people.js"></script>
+  <script src="share.js"></script>
   <script src="restore.js"></script>
   <script src="cloud-config.js"></script>
   <script src="app.js"></script>

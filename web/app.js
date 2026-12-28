@@ -1373,7 +1373,9 @@
     var p = currentProject();
     root.textContent = '';
     root.appendChild(btn(t('back'), 'backlink', function () { ui.projectId = ''; renderProjects(); }));
-    root.appendChild(el('h2', null, (window.__projIcon ? window.__projIcon(p) : '') + p.name));
+    var hd = el('div', 'booktitle'), sb = btn('👥', 'icon shareopen', function () { if (window.__shareProject) window.__shareProject(p); });
+    sb.setAttribute('aria-label', t('m_share')); sb.setAttribute('data-ro', '1');
+    hd.appendChild(el('h2', null, (window.__projIcon ? window.__projIcon(p) : '') + p.name)); hd.appendChild(sb); root.appendChild(hd);
     var seg = el('div', 'seg');
     SECTIONS.forEach(function (sec) {
       var label = sec === 'books' ? t('books_sec') : t('sec_' + sec);
@@ -3398,7 +3400,7 @@
   };
   $('newsBtn').addEventListener('click', function () { window.__openNews(); });
 
-  var APP_VERSION = '1.15.2', APP_BUILD = 20;
+  var APP_VERSION = '1.16.0', APP_BUILD = 21;
   $('aboutBtn').addEventListener('click', function () { $('aboutVersion').textContent = APP_VERSION + ' (build ' + APP_BUILD + ')'; openModal('aboutModal'); });
   $('aboutBackup').addEventListener('click', function () { closeModal('aboutModal'); var b = $('backupBtn'); b.scrollIntoView({ block: 'center' }); b.click(); });
   $('closeAbout').addEventListener('click', function () { closeModal('aboutModal'); });
@@ -3836,7 +3838,11 @@
     };
 
     /* ----- linking books to the online copy ----- */
-    function linkBook(b) {
+    /* one at a time for the same thing: the share window and a sync may both want it online */
+    var linking = {};
+    function onceLink(key, f) { if (!linking[key]) linking[key] = f().then(function () { delete linking[key]; }, function (e) { delete linking[key]; throw e; }); return linking[key]; }
+    function linkBook(b) { return onceLink(b.id, function () { return linkBook1(b); }); }
+    function linkBook1(b) {
       var id = CS.newBookId();
       return cloud.createBook(id, b.name).then(function () {
         delete b.nolink;
@@ -3971,7 +3977,8 @@
       if (!data || !data.meta) return null;
       return data.meta.owner === me ? 'owner' : (data.members && data.members[me] && data.members[me].role) || null;
     }
-    function linkProject(p) {
+    function linkProject(p) { return onceLink(p.id, function () { return linkProject1(p); }); }
+    function linkProject1(p) {
       var id = CS.newProjectId();
       return cloud.createProject(id, p.name).then(function () {
         delete p.nosync;
@@ -4108,7 +4115,19 @@
         if (got.length) news.fresh();
       }, function (e) { if (e && e.code === 'network') throw e; });
     }
-    function peopleTick() { return news.tick(); }
+
+    /* ----- the share window (share.js) and invite links ----- */
+    function toSignIn() { authOpen = true; showView('settings'); renderCloud(); var g = $('sgAccount'); if (g) g.scrollIntoView(); }
+    function whenIdle() { return new Promise(function (ok) { (function look() { if (busy) setTimeout(look, 150); else ok(); })(); }); }      // a sync may be putting the same thing online
+    function shareBase(o) {
+      o.app = 'truck'; o.people = people; o.cloud = cloud; o.lang = function () { return state.settings.lang; }; o.el = el; o.btn = btn; o.toast = toast; o.fail = fail;
+      o.ptr = ptr; o.ekey = window.CBPeople.ekey; o.signedIn = ready; o.signIn = toSignIn; return o;
+    }
+    var joiner = window.CBShare.createJoin({ app: 'truck', cloud: cloud, lang: function () { return state.settings.lang; }, toast: toast, ready: function () { return ready(); }, signIn: toSignIn,
+      join: function (c) { joinBook(c, true); }, locked: function () { return $('lock').classList.contains('open'); } });
+    window.__joinLook = joiner.look;
+    function giveWish(id, who, r) { return id.indexOf('sp') === 0 ? cloud.getProject(id).then(function (d) { return !d || roleOf(d) !== 'owner' ? false : cloud.addPMember(id, who, r.role); }) : cloud.getBook(id).then(function (d) { return !d || roleOf(d) !== 'owner' ? false : cloud.addMember(id, who, r.role); }); }
+    function peopleTick() { return news.tick().then(function () { return window.CBShare.settle({ people: people, cloud: cloud, lang: function () { return state.settings.lang; }, toast: toast, ekey: window.CBPeople.ekey, give: giveWish }); }).catch(function () { /* next time */ }); }
     /* everyone I already share with */
     function knownUsers() {
       var out = [];
@@ -4154,33 +4173,66 @@
     }
 
     /* ----- sharing ----- */
-    var codeOpen = false;
-    function makeInvite() {
-      var b = book();
-      cloud.createInvite(b.sync.id, inviteRole).then(function (code) { invite = b.sync.id + '.' + code; renderCloud(); }).catch(fail);
-    }
-    function joinBook(text) {
-      var p = CS.parseShare(text);
+    window.__shareBook = function (b) {
+      function inf() { return (b.sync && info[b.sync.id]) || {}; }
+      window.CBShare.open(shareBase({
+        name: function () { return b.name; }, id: function () { return b.sync ? b.sync.id : ''; }, auto: !b.nolink,
+        link: function () { return whenIdle().then(function () { return b.sync ? null : linkBook(b); }).then(function () { schedule(0); renderAll(); }); },
+        owner: function () { return b.sync.role === 'owner'; }, ownerName: function () { var m = inf().meta || {}; return m.ownerName || m.ownerEmail || ''; }, myRole: function () { return roleName(b.sync.role); }, leave: function () { leaveBook(b); },
+        roles: [['view', t('role_view')], ['edit', t('role_edit')]], role: function () { return inviteRole; }, setRole: function (v) { inviteRole = v; }, rights: function () { return { role: inviteRole }; },
+        load: function () { return cloud.getBook(b.sync.id).then(function (d) { if (d && d.meta) info[b.sync.id] = { meta: d.meta, members: d.members || {} }; }); }, members: function () { return inf().members; },
+        give: function (who, r) { return cloud.addMember(b.sync.id, who, r.role).then(function (m) { if (inf().members) inf().members[who.uid] = m; }); },
+        change: function (u, r) { return cloud.setRole(b.sync.id, u, r).then(function () { inf().members[u].role = r; }); }, remove: function (u) { return cloud.removeMember(b.sync.id, u).then(function () { delete inf().members[u]; }); },
+        confirmRemove: function (n) { return window.confirm(t('cf_remove_member', { name: n, book: b.name })); },
+        invite: function (r) { return cloud.createInvite(b.sync.id, r.role).then(function (c) { return b.sync.id + '.' + c; }); }, revoke: function () { return cloud.revokeInvites(b.sync.id); },
+        changed: function () { renderBooks(); renderCloud(); if (typeof renderBookList === 'function') renderBookList(); }
+      }));
+    };
+    /* a code, a link, or the whole message */
+    window.__joinByCode = function () {
+      if (!ready()) { toast(t('need_signin')); toSignIn(); return; }
+      openForm({ title: t('join'), submitLabel: t('join'), fields: [{ key: 'code', label: t('join_ph'), type: 'text', value: '', required: true, max: 1500 }],
+        onSubmit: function (v) { var c = window.CBShare.codeIn(v.code); if (!CS.parseShare(c)) return t('bad_code'); joinBook(c, true); return null; } });
+    };
+    window.__shareProject = function (p) {
+      function inf() { return (p.sync && pinfo[p.sync.id]) || {}; }
+      window.CBShare.open(shareBase({
+        name: function () { return p.name; }, id: function () { return p.sync ? p.sync.id : ''; }, auto: !p.nosync,
+        link: function () { return whenIdle().then(function () { return p.sync ? null : linkProject(p); }).then(function () { schedule(0); renderAll(); }); },
+        owner: function () { return p.sync.role === 'owner'; }, ownerName: function () { var m = inf().meta || {}; return m.ownerName || m.ownerEmail || ''; }, myRole: function () { return roleName(p.sync.role); }, leave: function () { leaveProject(p); },
+        load: function () { return cloud.getProject(p.sync.id).then(function (d) { if (d && d.meta) pinfo[p.sync.id] = Object.assign(pinfo[p.sync.id] || {}, { meta: d.meta, members: d.members || {} }); }); }, members: function () { return inf().members; },
+        confirmRemove: function (n) { return window.confirm(t('cf_remove_member', { name: n, book: p.name })); }, remove: function (u) { return cloud.removePMember(p.sync.id, u, true).then(function () { delete inf().members[u]; }); },
+        revoke: function () { return cloud.revokePInvites(p.sync.id); }, changed: function () { renderProjects(); },
+        roles: [['view', t('role_view')], ['edit', t('role_edit')]], role: function () { return pRoleOpen; }, setRole: function (v) { pRoleOpen = v; }, rights: function () { return { role: pRoleOpen }; },
+        give: function (who, r) { return cloud.addPMember(p.sync.id, who, r.role).then(function (m) { if (inf().members) inf().members[who.uid] = m; }); },
+        change: function (u, r) { return cloud.setPRole(p.sync.id, u, r).then(function () { inf().members[u].role = r; }); },
+        invite: function (r) { return cloud.createPInvite(p.sync.id, r.role).then(function (c) { return p.sync.id + '.' + c; }); }
+      }));
+    };
+    function joinBook(text, show) {
+      var p = CS.parseShare(window.CBShare.codeIn(text));
       if (!p) { toast(t('bad_code')); return; }
       if (!ready()) { toast(t('need_signin')); return; }
-      if (p.bookId.indexOf('sp') === 0) { joinProjectCode(p); return; }
+      if (p.bookId.indexOf('sp') === 0) { joinProjectCode(p, show); return; }
       if (state.books.some(function (b) { return b.sync && b.sync.id === p.bookId; })) { toast(t('already_joined')); return; }
       cloud.join(p.bookId, p.code, p.role).then(function () { return cloud.getBook(p.bookId); }).then(function (data) {
         if (!data || !data.meta) throw { code: 'permission' };
         var nb = { id: 'b' + L.newId(), name: String(data.meta.name || 'Shared').slice(0, 40), projectId: '', entries: [],
                    sync: { id: p.bookId, role: p.role, S: {}, U: {}, last: 0, ix: false } };
         state.books.push(nb); state.current = nb.id;
+        if (show) { ui.bookOpen = true; showView('entries'); }
         save(); toast(t('joined', { n: nb.name }));
         return syncAll(false);
       }).then(function () { renderAll(); }).catch(function (e) { fail(e && e.code ? e : { code: 'permission' }); });
     }
-    function joinProjectCode(p) {
+    function joinProjectCode(p, show) {
       if (state.projects.some(function (x) { return x.sync && x.sync.id === p.bookId; })) { toast(t('already_joined')); return; }
       cloud.joinProject(p.bookId, p.code, p.role).then(function () { return cloud.getProject(p.bookId); }).then(function (data) {
         if (!data || !data.meta) throw { code: 'permission' };
         var np = L.sanitizeProject({ id: 'p' + L.newId(), name: String(data.meta.name || 'Fleet').slice(0, 60) }, 1);
         np.sync = { id: p.bookId, uid: cloud.cfg().uid, role: p.role, S: {}, U: {}, last: 0, ix: false, fresh: true, st: 0 };
         state.projects.push(np);
+        if (show) { ui.projectId = np.id; ui.section = 'overview'; showView('projects'); }
         save(); toast(t('joined', { n: np.name }));
         return syncAll(false);
       }).then(function () { renderAll(); }).catch(function (e) { fail(e && e.code ? e : { code: 'permission' }); });
@@ -4230,59 +4282,7 @@
         P.appendChild(el('p', 'muted small', t('proj_edit_note')));
         P.appendChild(btn(t('leave_proj'), 'block danger', function () { leaveProject(p); }));
       }
-      if (sy.role === 'owner') {
-        P.appendChild(el('p', 'muted small', t('proj_edit_note')));
-        var ir = el('label', 'field'); ir.appendChild(el('span', null, t('invite_as')));
-        var rs = document.createElement('select');
-        rs.appendChild(option('view', t('role_view'))); rs.appendChild(option('edit', t('role_edit')));
-        rs.value = pRoleOpen; rs.addEventListener('change', function () { pRoleOpen = this.value; });
-        ir.appendChild(rs); P.appendChild(ir);
-        function rerender() { renderProjects(); }
-        if (!people.state().loaded) people.load().then(rerender, function () { /* later */ });
-        var ph = peopleHost(rerender);
-        ph.members = (inf && inf.members) || {}; ph.id = sy.id; ph.name = p.name; ph.role = function () { return pRoleOpen; };
-        ph.add = function (who) { return cloud.addPMember(sy.id, who, pRoleOpen).then(function (m) { if (inf) (inf.members = inf.members || {})[who.uid] = m; }); };
-        var goBtn = window.CBPeople.shareBox(P, ph);
-        if (goBtn) P.appendChild(goBtn);
-        P.appendChild(btn((codeOpen ? '▾ ' : '▸ ') + ptr('code'), 'block', function () { codeOpen = !codeOpen; rerender(); }));
-        if (codeOpen) {
-        P.appendChild(btn(t('make_invite'), 'block', function () {
-          cloud.createPInvite(sy.id, pRoleOpen).then(function (code) { pInvite = sy.id + '.' + code; rerender(); }).catch(fail);
-        }));
-        if (pInvite && pInvite.indexOf(sy.id) === 0) {
-          P.appendChild(el('p', 'muted small', t('invite_text')));
-          var box = document.createElement('input'); box.type = 'text'; box.readOnly = true; box.value = pInvite; box.className = 'code';
-          P.appendChild(box);
-          P.appendChild(btn(t('copy'), 'block', function () {
-            box.select();
-            try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pInvite); else document.execCommand('copy'); toast(t('copied')); } catch (e) { /* by hand */ }
-          }));
-        }
-        P.appendChild(btn(t('revoke_invites'), 'block', function () {
-          if (!window.confirm(t('cf_revoke', { name: p.name }))) return;
-          cloud.revokePInvites(sy.id).then(function () { pInvite = ''; toast(t('invites_revoked')); rerender(); }, fail);
-        }));
-        }
-        if (inf) {
-          var uids = Object.keys(inf.members || {});
-          if (uids.length) P.appendChild(el('h3', null, t('members')));
-          uids.forEach(function (uid) {
-            var m = inf.members[uid], r2 = el('div', 'member');
-            r2.appendChild(el('span', 'mname', m.name ? m.name + ' (' + (m.email || '') + ')' : (m.email || uid)));
-            var acts = el('div', 'acts');
-            var sel = document.createElement('select');
-            sel.appendChild(option('view', t('role_view'))); sel.appendChild(option('edit', t('role_edit'))); sel.value = m.role;
-            sel.addEventListener('change', function () { cloud.setPRole(sy.id, uid, this.value).then(function () { m.role = sel.value; }, fail); });
-            acts.appendChild(sel);
-            acts.appendChild(btn(t('remove'), 'danger', function () {
-              if (!window.confirm(t('cf_remove_member', { name: m.name || m.email || uid, book: p.name }))) return;
-              cloud.removePMember(sy.id, uid, true).then(function () { delete inf.members[uid]; rerender(); }, fail);
-            }));
-            r2.appendChild(acts);
-            P.appendChild(r2);
-          });
-        }
-      }
+      if (sy.role === 'owner') P.appendChild(btn('👥 ' + t('m_share'), 'block primary', function () { window.__shareProject(p); }));
       return P;
     };
 
@@ -4328,7 +4328,7 @@
       var p = authMode === 'signup'
         ? cloud.signUp(mail, pw).then(function () { return cloud.profilePut(prof); })
         : cloud.signIn(mail, pw).then(function () { return cloud.profileGet().catch(function () { return null; }); });
-      p.then(function () { status = ''; renderAll(); syncAll(false); backupNow(true); }, fail);
+      p.then(function () { status = ''; renderAll(); syncAll(false); backupNow(true); joiner.go(false); }, fail);
     }
 
     /* one line of the Settings page: icon, name, a short explanation; with `run` it is a button */
@@ -4368,74 +4368,8 @@
       var on = ready(), sy0 = on && b.sync, n = sy0 && info[sy0.id] ? Object.keys(info[sy0.id].members || {}).length : 0;
       K.appendChild(setRow('book', b.name, !on ? t('st_only') : sy0 ? t('sharing_on', { r: roleName(sy0.role) }) + ' · ' + t('last_sync', { t: when(sy0.last) }) : t(b.nolink ? 'book_local_only' : 'book_syncs_later')));
       if (!on) { K.appendChild(setRow('share', t('st_share'), t('st_share_out'), function () { authOpen = true; renderCloud(); $('sgAccount').scrollIntoView({ behavior: 'smooth' }); })); return; }
-      fold('book', 'share', t('st_share'), n ? t('members') + ': ' + n : t('st_share_sub'), '', function (P) {
-      if (!b.sync) {
-        P.appendChild(el('p', 'muted small', t(b.nolink ? 'book_local_only' : 'book_syncs_later')));
-        P.appendChild(btn(t('sync_this_book'), 'block', function () {
-          linkBook(b).then(function () { return syncAll(true); }).then(function () { renderAll(); }, fail);
-        }));
-      } else {
-        var sy = b.sync, inf = info[sy.id];
-        if (sy.role === 'view') P.appendChild(el('p', 'muted small', t('view_only_note')));
-        if (sy.role === 'owner') {
-          var ir = el('label', 'field'); ir.appendChild(el('span', null, t('invite_as')));
-          var rs = document.createElement('select');
-          rs.appendChild(option('view', t('role_view'))); rs.appendChild(option('edit', t('role_edit')));
-          rs.value = inviteRole; rs.addEventListener('change', function () { inviteRole = this.value; });
-          ir.appendChild(rs); P.appendChild(ir);
-          var ph = peopleHost(renderCloud);
-          ph.members = (inf && inf.members) || {}; ph.id = sy.id; ph.name = b.name; ph.role = function () { return inviteRole; };
-          ph.add = function (who) { return cloud.addMember(sy.id, who, inviteRole).then(function (m) { if (inf) inf.members[who.uid] = m; }); };
-          var goBtn = window.CBPeople.shareBox(P, ph);
-          if (goBtn) P.appendChild(goBtn);
-          P.appendChild(btn((codeOpen ? '▾ ' : '▸ ') + ptr('code'), 'block', function () { codeOpen = !codeOpen; renderCloud(); }));
-          if (codeOpen) {
-          P.appendChild(btn(t('make_invite'), 'block', makeInvite));
-          if (invite) {
-            P.appendChild(el('p', 'muted small', t('invite_text')));
-            var box = document.createElement('input'); box.type = 'text'; box.readOnly = true; box.value = invite; box.className = 'code'; box.id = 'inviteBox';
-            P.appendChild(box);
-            P.appendChild(btn(t('copy'), 'block', function () {
-              box.select();
-              try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(invite); else document.execCommand('copy'); toast(t('copied')); } catch (e) { /* user can copy by hand */ }
-            }));
-          }
-          P.appendChild(btn(t('revoke_invites'), 'block', function () {
-            if (!window.confirm(t('cf_revoke', { name: b.name }))) return;
-            cloud.revokeInvites(sy.id).then(function () { invite = ''; toast(t('invites_revoked')); renderCloud(); }, fail);
-          }));
-          }
-          if (inf) {
-            var uids = Object.keys(inf.members);
-            if (uids.length) P.appendChild(el('h2', null, t('members')));
-            uids.forEach(function (uid) {
-              var m = inf.members[uid], r2 = el('div', 'member');
-              r2.appendChild(el('span', 'mname', m.name ? m.name + ' (' + (m.email || '') + ')' : (m.email || uid)));
-              var acts = el('div', 'acts');
-              var sel = document.createElement('select');
-              sel.appendChild(option('view', t('role_view'))); sel.appendChild(option('edit', t('role_edit'))); sel.value = m.role;
-              sel.addEventListener('change', function () { cloud.setRole(sy.id, uid, this.value).then(function () { m.role = sel.value; }, fail); });
-              acts.appendChild(sel);
-              acts.appendChild(btn(t('remove'), 'danger', function () {
-                if (!window.confirm(t('cf_remove_member', { name: m.name || m.email || uid, book: b.name }))) return;
-                cloud.removeMember(sy.id, uid).then(function () { delete inf.members[uid]; renderCloud(); renderBooks(); }, fail);
-              }));
-              r2.appendChild(acts);
-              P.appendChild(r2);
-            });
-          }
-        } else {
-          P.appendChild(btn(t('leave_book'), 'block danger', function () { leaveBook(b); }));
-        }
-      }
-
-      }, K);
+      K.appendChild(setRow('share', t('st_share'), n ? t('members') + ': ' + n : t('st_share_sub'), function () { window.__shareBook(b); }));
     }
-    /* "Share" in the menu of a book comes here */
-    window.__showShare = function () {
-      if (ready()) acc.book = true; else authOpen = true;
-      renderCloud(); $(ready() ? 'sgBook' : 'sgAccount').scrollIntoView();
-    };
     function renderCloud() {
       var P = $('cloudPanel');
       if (!P) return;
@@ -4527,7 +4461,7 @@
       cloud.signInGoogle(token).then(function (b) {
         return cloud.profileGet().catch(function () { return null; }).then(function (p) {
           if (!p) { draft = { name: b.displayName || '', phone: '', company: '', role: '' }; acc.profile = true; }
-          status = ''; renderAll(); syncAll(false); backupNow(true);
+          status = ''; renderAll(); syncAll(false); backupNow(true); joiner.go(false);
         });
       }, fail);
     };
@@ -4547,6 +4481,7 @@
     function auto() { if (!document.hidden || news.desk) syncAll(false); }   // on Windows also while the window is minimized
     document.addEventListener('visibilitychange', function () { auto(); if (!document.hidden) news.opened(); else news.watch(); });
     setTimeout(function () { news.watch(); news.opened(); if (window.__newsBell) window.__newsBell(); }, 1200);
+    setTimeout(joiner.look, 400);      // an invite link opened the app
     setInterval(auto, 30000);
     setTimeout(function () {
       auto();
@@ -4630,6 +4565,9 @@
     document.body.appendChild(ov);
   }
 
+  $('shareBookBtn').addEventListener('click', function () { if (window.__shareBook) window.__shareBook(book()); });
+  $('joinBookBtn').addEventListener('click', function () { if (window.__joinByCode) window.__joinByCode(); });
+
   function openBookById(id) {
     state.current = id;
     ui.bookOpen = true;
@@ -4648,8 +4586,7 @@
         saveFile('truckbook-' + safeName(b.name) + '-' + L.todayStr() + '.csv', 'text/csv', L.buildCsv(b.entries));
       } },
       { label: t('m_share'), run: function () {
-        state.current = b.id; ui.bookOpen = false; save(); showView('settings'); renderAll();
-        if (window.__showShare) window.__showShare();
+        if (window.__shareBook) window.__shareBook(b);
       } }
     ];
     if (state.projects.length) items.push({ label: t('m_project'), run: function () {

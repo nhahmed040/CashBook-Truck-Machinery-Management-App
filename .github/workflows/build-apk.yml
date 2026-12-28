@@ -48,3 +48,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: TruckBook.apk
+
+      # The page behind an invite link offers this file: always the newest build of main.
+      - name: Newest APK for invited people
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest-apk -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create latest-apk -R "$GITHUB_REPOSITORY" --target main --title "Newest app" --notes "The newest build. Android: download the APK and open it."
+          gh release upload latest-apk TruckBook.apk --clobber -R "$GITHUB_REPOSITORY"

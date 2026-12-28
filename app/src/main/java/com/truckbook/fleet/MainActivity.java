@@ -64,16 +64,20 @@ public class MainActivity extends Activity {
 
     /** A notification about people was tapped: the page asks for it with takePeopleOpen() and shows the news. */
     private volatile boolean peopleOpen;
+    /** An invite link that was tapped; the page asks for it with takeJoinLink(). */
+    private volatile String joinLink = "";
 
     private void noteIntent(Intent i) {
         if (i != null && i.getBooleanExtra(PeopleJob.EXTRA, false)) peopleOpen = true;
+        String j = i == null ? null : i.getStringExtra(JoinActivity.EXTRA);
+        if (j != null) { joinLink = j; i.removeExtra(JoinActivity.EXTRA); }
     }
 
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         noteIntent(i);
-        if (web != null) web.evaluateJavascript("window.__peopleOpened && window.__peopleOpened()", null);
+        if (web != null) web.evaluateJavascript("window.__peopleOpened && window.__peopleOpened(); window.__joinOpened && window.__joinOpened()", null);
     }
 
     @Override
@@ -303,6 +307,27 @@ public class MainActivity extends Activity {
 
     /** Exposed to the page as window.AndroidBridge. */
     private class Bridge {
+        @android.webkit.JavascriptInterface
+        public String takeJoinLink() {
+            String s = joinLink;
+            joinLink = "";
+            return s;
+        }
+
+        /** Sends a text: straight to the named app when it is installed, otherwise the phone shows its list of apps. */
+        @android.webkit.JavascriptInterface
+        public void shareText(final String text, final String app) {
+            runOnUiThread(() -> {
+                Intent s = new Intent(Intent.ACTION_SEND);
+                s.setType("text/plain");
+                s.putExtra(Intent.EXTRA_TEXT, text);
+                if (app != null && !app.isEmpty()) {
+                    try { startActivity(new Intent(s).setPackage(app)); return; } catch (Exception ignored) { /* not installed: the list */ }
+                }
+                try { startActivity(Intent.createChooser(s, null)); } catch (Exception ignored) { /* no app takes text */ }
+            });
+        }
+
         /** What to look for while the app is closed (people.js, watch()), or "" to stop. */
         @android.webkit.JavascriptInterface
         public void setPeopleWatch(String json) {

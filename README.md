@@ -2,6 +2,15 @@
 
 An independent, offline-first Android app (and browser app) for dump-truck owners: log trips, fuel and repairs, pay drivers, invoice customers and see the profit of every truck. It also includes simple cash books for everything else. It is a separate app from CashBook: its own name, package id (`com.truckbook.fleet`), signing key, icon, phone storage and database, so both can be installed on the same phone without touching each other.
 
+## Easy sharing (1.16.0)
+
+Sharing is one small window (`web/share.js`, the same file in CallaaBook, Construction PM and TruckBook), opened with 👥 from the thing itself.
+
+- People on the list: one tap on **Share**. A person asked by email gets it by itself after accepting (kept in the sign-in settings as `wishes`, only while the app runs on this device).
+- **Invite links:** `https://nhahmed040.github.io/CallaaBook/join.html#<app>/<code>/<name>` (page: `web/join.html` in the CallaaBook repo). The page opens `truckbook://join/...`; `JoinActivity` hands it to the app, which asks before joining. The code stays after the `#`, so no server sees it.
+- **Install button of that page:** the release `latest-apk`, renewed by `build-apk.yml` on every push to `main`. Do not rename the tag or the APK.
+- Codes still work: the Join box takes a code, a link or the whole message.
+
 ## Features
 
 - **Dump-truck fleet management** (Trucks tab), separate from your cash books:

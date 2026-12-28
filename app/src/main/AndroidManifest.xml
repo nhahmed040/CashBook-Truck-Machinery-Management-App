@@ -28,6 +28,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Invite links: the page behind the link opens truckbook://join/... -->
+        <activity
+            android:name=".JoinActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:host="join" android:scheme="truckbook" />
+            </intent-filter>
+        </activity>
+
         <!-- Looks for requests and shared things while the app is closed. -->
         <service
             android:name=".PeopleJob"
