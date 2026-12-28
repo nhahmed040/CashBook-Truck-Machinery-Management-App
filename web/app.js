@@ -3400,7 +3400,7 @@
   };
   $('newsBtn').addEventListener('click', function () { window.__openNews(); });
 
-  var APP_VERSION = '1.16.0', APP_BUILD = 21;
+  var APP_VERSION = '1.16.1', APP_BUILD = 22;
   $('aboutBtn').addEventListener('click', function () { $('aboutVersion').textContent = APP_VERSION + ' (build ' + APP_BUILD + ')'; openModal('aboutModal'); });
   $('aboutBackup').addEventListener('click', function () { closeModal('aboutModal'); var b = $('backupBtn'); b.scrollIntoView({ block: 'center' }); b.click(); });
   $('closeAbout').addEventListener('click', function () { closeModal('aboutModal'); });

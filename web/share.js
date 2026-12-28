@@ -14,21 +14,21 @@
   var T = {
     en: { title: 'Share “{n}”', close: 'Close', signin_note: 'Sign in first. Then you can share with one tap.', signin: 'Sign in', offline_note: 'This is only on this device now. To share it, it must go online.', put_online: 'Put online and share', wait: 'One moment…',
       may: 'What may they do?', people: 'Your people', share: 'Share', none: 'Nobody on your list yet. Send an invite below, or add a person by email.', all: 'Everybody on your list already has it.',
-      invite: '💬 Send an invite link', invite_note: 'Good for anyone, also without the app. Whoever has the link can join until you cancel it.', wa: 'WhatsApp', other: 'Other app', copy: 'Copy', copied: 'Copied', copy_failed: 'Hold the text to copy it.',
+      invite: '🔗 Send an invite link', invite_note: 'Good for anyone, also without the app. Whoever has the link can join until you cancel it.', copy: 'Copy', copied: 'Copied', copy_failed: 'Hold the text to copy it.',
       msg: '{me} invites you to “{n}” in {app}.\nTap to join:\n{link}\n\nCode, if the link does not open: {code}', me: 'I', msg_i: 'Join “{n}” in {app}.\nTap to join:\n{link}\n\nCode, if the link does not open: {code}',
       email: '✉️ Add a person by email', email_note: 'They get a request in the app. As soon as they accept, “{n}” is shared with them by itself.', send: 'Send request', waiting: 'Waiting for an answer. Gets it after accepting.', waiting0: 'Waiting for an answer', cancel: 'Cancel',
       has: 'Who has it', nobody: 'Only you.', remove: 'Remove', more: 'More', cancel_links: 'Cancel all invite links', cancel_ask: 'Cancel all invite links of “{n}”? People who already joined stay.', cancelled: 'Invite links cancelled', yours: 'Shared with you by {o}.', you_may: 'You may:', leave: 'Leave', got_it: '{p} accepted. “{n}” is shared now.',
       join_ask: 'Join “{n}”?', join_what: 'Join what was shared with you?', join_signin: 'Sign in first. Then you join “{n}”.', bad: 'This invite link is not complete. Ask for it again.' },
     om: { title: '“{n}” qoodi', close: 'Cufi', signin_note: 'Dura seeni. Sana booda tuqaatii tokkoon qooduu dandeessa.', signin: 'Seeni', offline_note: 'Kun amma meeshaa kana qofa irra jira. Qooduuf online ta’uu qaba.', put_online: 'Online godhii qoodi', wait: 'Xiqqoo eegi…',
       may: 'Maal gochuu danda’u?', people: 'Namoota kee', share: 'Qoodi', none: 'Tarree kee irra namni hin jiru. Gaditti affeerraa ergi, ykn email’n nama dabali.', all: 'Namoonni tarree kee irra jiran hundi duraan qabu.',
-      invite: '💬 Geessituu affeerraa ergi', invite_note: 'Nama kamiifuu ni ta’a, appii malee illee. Hanga ati haqxutti namni geessituu qabu makamuu danda’a.', wa: 'WhatsApp', other: 'Appii biraa', copy: 'Garagalchi', copied: 'Garagalfameera', copy_failed: 'Garagalchuuf barreeffama qabii turi.',
+      invite: '🔗 Geessituu affeerraa ergi', invite_note: 'Nama kamiifuu ni ta’a, appii malee illee. Hanga ati haqxutti namni geessituu qabu makamuu danda’a.', copy: 'Garagalchi', copied: 'Garagalfameera', copy_failed: 'Garagalchuuf barreeffama qabii turi.',
       msg: '{me} gara “{n}” {app} keessatti si affeera.\nMakamuuf tuqi:\n{link}\n\nKoodii, yoo geessituun hin banamne: {code}', me: 'Ani', msg_i: '“{n}” {app} keessatti makami.\nMakamuuf tuqi:\n{link}\n\nKoodii, yoo geessituun hin banamne: {code}',
       email: '✉️ Email’n nama dabali', email_note: 'Appii keessatti gaaffiin isa ga’a. Yommuu fudhatu “{n}” ofumaan ni qoodamaaf.', send: 'Gaaffii ergi', waiting: 'Deebii eegaa jira. Erga fudhatee booda argata.', waiting0: 'Deebii eegaa jira', cancel: 'Dhiisi',
       has: 'Eenyutu qaba', nobody: 'Si qofa.', remove: 'Haqi', more: 'Dabalata', cancel_links: 'Geessituu affeerraa hunda haqi', cancel_ask: 'Geessituu affeerraa “{n}” hunda haqxaa? Warri makaman ni hafu.', cancelled: 'Geessituun affeerraa haqameera', yours: '{o} siif qoode.', you_may: 'Ati dandeessa:', leave: 'Keessaa ba’i', got_it: '{p} fudhateera. “{n}” amma qoodameera.',
       join_ask: '“{n}” irratti makamtaa?', join_what: 'Waan siif qoodame irratti makamtaa?', join_signin: 'Dura seeni. Sana booda “{n}” irratti makamta.', bad: 'Geessituun affeerraa kun guutuu miti. Irra deebiin gaafadhu.' },
     am: { title: '“{n}” አጋራ', close: 'ዝጋ', signin_note: 'መጀመሪያ ይግቡ። ከዚያ በአንድ ንክኪ ማጋራት ይችላሉ።', signin: 'ግባ', offline_note: 'ይህ አሁን በዚህ መሣሪያ ላይ ብቻ ነው። ለማጋራት ኦንላይን መሆን አለበት።', put_online: 'ኦንላይን አድርገህ አጋራ', wait: 'ትንሽ ይጠብቁ…',
       may: 'ምን ማድረግ ይችላሉ?', people: 'የእርስዎ ሰዎች', share: 'አጋራ', none: 'በዝርዝርዎ ላይ ማንም የለም። ከታች ግብዣ ይላኩ ወይም በኢሜይል ሰው ይጨምሩ።', all: 'በዝርዝርዎ ያሉ ሁሉ አስቀድመው አላቸው።',
-      invite: '💬 የግብዣ ሊንክ ላክ', invite_note: 'ለማንኛውም ሰው ይሆናል፣ መተግበሪያው ባይኖረውም። እስኪሰርዙት ድረስ ሊንኩ ያለው ሰው መቀላቀል ይችላል።', wa: 'WhatsApp', other: 'ሌላ መተግበሪያ', copy: 'ቅዳ', copied: 'ተቀድቷል', copy_failed: 'ለመቅዳት ጽሑፉን ተጭነው ይያዙ።',
+      invite: '🔗 የግብዣ ሊንክ ላክ', invite_note: 'ለማንኛውም ሰው ይሆናል፣ መተግበሪያው ባይኖረውም። እስኪሰርዙት ድረስ ሊንኩ ያለው ሰው መቀላቀል ይችላል።', copy: 'ቅዳ', copied: 'ተቀድቷል', copy_failed: 'ለመቅዳት ጽሑፉን ተጭነው ይያዙ።',
       msg: '{me} በ{app} ውስጥ ወደ “{n}” ጋብዞዎታል።\nለመቀላቀል ይንኩ፦\n{link}\n\nሊንኩ ካልተከፈተ ኮድ፦ {code}', me: 'እኔ', msg_i: 'በ{app} ውስጥ “{n}”ን ይቀላቀሉ።\nለመቀላቀል ይንኩ፦\n{link}\n\nሊንኩ ካልተከፈተ ኮድ፦ {code}',
       email: '✉️ በኢሜይል ሰው ጨምር', email_note: 'በመተግበሪያው ጥያቄ ይደርሳቸዋል። ሲቀበሉ “{n}” በራሱ ይጋራላቸዋል።', send: 'ጥያቄ ላክ', waiting: 'መልስ በመጠበቅ ላይ። ከተቀበሉ በኋላ ያገኙታል።', waiting0: 'መልስ በመጠበቅ ላይ', cancel: 'ሰርዝ',
       has: 'ማን አለው', nobody: 'እርስዎ ብቻ።', remove: 'አስወግድ', more: 'ተጨማሪ', cancel_links: 'ሁሉንም የግብዣ ሊንኮች ሰርዝ', cancel_ask: 'የ“{n}” የግብዣ ሊንኮች በሙሉ ይሰረዙ? የተቀላቀሉት ይቆያሉ።', cancelled: 'የግብዣ ሊንኮች ተሰርዘዋል', yours: '{o} አጋርቶዎታል።', you_may: 'ማድረግ የሚችሉት፦', leave: 'ውጣ', got_it: '{p} ተቀብሏል። “{n}” አሁን ተጋርቷል።',
@@ -49,13 +49,12 @@
   function codeIn(text) { var p = /join\.html#/.test(String(text || '')) ? parse(text) : null; return p ? p.code : text; }
 
   /* ----- sending text ----- */
-  function send(text, wa) {
+  /* the phone's own list of apps; false where there is none (most computers): then only Copy */
+  function canSend() { return !!((window.AndroidBridge && window.AndroidBridge.shareText) || navigator.share); }
+  function send(text) {
     var b = window.AndroidBridge;
-    if (b && b.shareText) { b.shareText(text, wa ? 'com.whatsapp' : ''); return; }
-    if (!wa && navigator.share) { navigator.share({ text: text }).catch(function () { /* closed */ }); return; }
-    var a = document.createElement('a'); a.href = wa ? 'https://wa.me/?text=' + encodeURIComponent(text) : 'mailto:?body=' + encodeURIComponent(text);
-    if (wa) { a.target = '_blank'; a.rel = 'noopener'; }
-    document.body.appendChild(a); a.click(); a.remove();
+    if (b && b.shareText) b.shareText(text, '');
+    else navigator.share({ text: text }).catch(function () { /* closed */ });
   }
   function copy(ta, done, no) {
     function old() { ta.focus(); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* by hand */ } (ok ? done : no)(); }
@@ -129,14 +128,13 @@
       }
       /* invite link */
       if (!ui.msg) box.appendChild(act(t('invite'), 'block', function () {
-        return h.invite(h.rights()).then(function (code) { var me = (h.cloud.cfg().profile || {}).name; ui.msg = t(me ? 'msg' : 'msg_i', { me: me || '', n: h.name(), app: APPS[h.app], link: link(h.app, code, h.name()), code: code }); });
+        return h.invite(h.rights()).then(function (code) { var me = (h.cloud.cfg().profile || {}).name; ui.msg = t(me ? 'msg' : 'msg_i', { me: me || '', n: h.name(), app: APPS[h.app], link: link(h.app, code, h.name()), code: code }); if (window.AndroidBridge && window.AndroidBridge.shareText) send(ui.msg); });
       }));
       else {
         var ta = el('textarea', 'shmsg'); ta.readOnly = true; ta.rows = 5; ta.value = ui.msg; box.appendChild(ta);
         var tr3 = el('div', 'btnrow shsend');
-        tr3.appendChild(h.btn(t('wa'), 'primary', function () { send(ui.msg, true); }));
-        tr3.appendChild(h.btn(t('other'), '', function () { send(ui.msg, false); }));
-        tr3.appendChild(h.btn(t('copy'), '', function () { copy(ta, function () { h.toast(t('copied')); }, function () { h.toast(t('copy_failed')); }); }));
+        if (canSend()) tr3.appendChild(h.btn(t('share'), 'primary', function () { send(ui.msg); }));
+        tr3.appendChild(h.btn(t('copy'), canSend() ? '' : 'primary', function () { copy(ta, function () { h.toast(t('copied')); }, function () { h.toast(t('copy_failed')); }); }));
         box.appendChild(tr3);
       }
       box.appendChild(el('p', 'muted small', h.inviteNote ? h.inviteNote() : t('invite_note')));
