@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var CALC_SIGN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><rect x="7.5" y="5.8" width="9" height="3.6" rx=".6"/><path stroke-width="2.6" stroke-linecap="round" d="M8 13h.01M12 13h.01M16 13h.01M8 17.2h.01M12 17.2h.01M16 17.2h.01"/></svg>';   /* the calculator sign */
 
   var L = window.CBLogic;
   var STORAGE_KEY = 'truckbook.data.v1';
@@ -615,7 +616,8 @@
       if (f.type === 'number' && !f.noCalc) {
         var arow = el('div', 'amtrow');
         arow.appendChild(input);
-        arow.appendChild(btn('🧮', 'calcbtn', function () { openCalculator(input.value, function (v) { input.value = v; input.dispatchEvent(new Event('input')); }); }));
+        var cb = btn('', 'calcbtn', function () { openCalculator(input.value, function (v) { input.value = v; input.dispatchEvent(new Event('input')); }); });
+        cb.innerHTML = CALC_SIGN; cb.title = 'Calculator'; cb.setAttribute('aria-label', 'Calculator'); arow.appendChild(cb);
         label.appendChild(arow);
       } else {
         label.appendChild(input);
@@ -3400,7 +3402,7 @@
   };
   $('newsBtn').addEventListener('click', function () { window.__openNews(); });
 
-  var APP_VERSION = '1.16.1', APP_BUILD = 22;
+  var APP_VERSION = '1.16.2', APP_BUILD = 23;
   $('aboutBtn').addEventListener('click', function () { $('aboutVersion').textContent = APP_VERSION + ' (build ' + APP_BUILD + ')'; openModal('aboutModal'); });
   $('aboutBackup').addEventListener('click', function () { closeModal('aboutModal'); var b = $('backupBtn'); b.scrollIntoView({ block: 'center' }); b.click(); });
   $('closeAbout').addEventListener('click', function () { closeModal('aboutModal'); });
