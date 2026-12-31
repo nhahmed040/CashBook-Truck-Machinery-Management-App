@@ -690,3 +690,5 @@ input.sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 .shacts { display: flex; gap: 8px; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; } .shacts select { min-width: 0; flex: 1 1 auto; max-width: 190px; }
 .shmsg { width: 100%; font: inherit; font-size: .85rem; } .shsend button { flex: 1; } .shmail { width: 100%; }
 .shareopen { margin-left: auto; flex: none; }
+
+.calcbtn svg { display: block; margin: 0 auto; }
